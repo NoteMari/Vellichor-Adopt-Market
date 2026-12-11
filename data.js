@@ -84,7 +84,7 @@ window.SHOP = {
       "bidder": "",
       "sb": "150 USD",
       "mi": "5 USD",
-      "rewards": "Included with every bid (SB+)\n\n• JPG / PNG\n\n• Uncensored and normal versions\n\nBid $110+\n\n• PSD files\n\nBid $140\n\n• Commercial use allowed\n\n• Can change skin color, costume color, or parts of the design color",
+      "rewards": "Included with every bid (SB+)\n\n• JPG / PNG\n\n• Uncensored and normal versions\n\nBid $200+\n\n• PSD files\n\nBid $300\n\n• Commercial use allowed\n\n• Can change skin color, costume color, or parts of the design color",
       "image": "images/ad-018.png",
       "image2": "",
       "image3": "",
