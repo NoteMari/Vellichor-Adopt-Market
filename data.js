@@ -18,6 +18,33 @@ window.SHOP = {
     "The artist reserves the right to post and use the artwork in their portfolio.",
     "No refunds. All sales are final once payment is made"
   ],
+  "artists": [
+    {
+      "name": "Elina",
+      "image": "images/artist-elina.jpg",
+      "url": "https://www.pixiv.net/en/users/51603931"
+    },
+    {
+      "name": "MaRi",
+      "image": "images/artist-mari.jpg",
+      "url": "https://x.com/Maridix3"
+    },
+    {
+      "name": "Renzero_621",
+      "image": "images/artist-renzero-621.jpg",
+      "url": "https://x.com/Renzero_621"
+    },
+    {
+      "name": "Namaki",
+      "image": "images/artist-namaki.png",
+      "url": "https://www.deviantart.com/namaki-sama"
+    },
+    {
+      "name": "IsoldeXX",
+      "image": "images/artist-isoldexx.jpg",
+      "url": "https://x.com/XanDerAlexxx"
+    }
+  ],
   "items": [
     {
       "key": "ad-005",
@@ -41,7 +68,9 @@ window.SHOP = {
       "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-No.17-[OPEN]-1418822803",
       "end": "",
       "order": 5,
-      "featured": false
+      "featured": false,
+      "thumb": "images/ad-017-thumb.png",
+      "gallery": "https://www.pixiv.net/en/users/51603931"
     },
     {
       "key": "ad-006",
@@ -65,7 +94,9 @@ window.SHOP = {
       "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-No.17-[OPEN]-1418822803",
       "end": "",
       "order": 6,
-      "featured": true
+      "featured": true,
+      "thumb": "images/ad-018-thumb.png",
+      "gallery": "https://www.pixiv.net/en/users/51603931"
     },
     {
       "key": "ad-004",
@@ -89,7 +120,9 @@ window.SHOP = {
       "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-No.16-[OPEN]-1418056577",
       "end": "",
       "order": 4,
-      "featured": false
+      "featured": false,
+      "thumb": "images/ad-016-thumb.png",
+      "gallery": "https://www.pixiv.net/en/users/51603931"
     },
     {
       "key": "ad-003",
@@ -113,7 +146,9 @@ window.SHOP = {
       "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-No.15---Mech-Dragon-Girl-Series-[OPEN]-1417701680",
       "end": "",
       "order": 3,
-      "featured": false
+      "featured": false,
+      "thumb": "images/ad-015-thumb.png",
+      "gallery": "https://x.com/Maridix3"
     },
     {
       "key": "ad-002",
@@ -137,7 +172,9 @@ window.SHOP = {
       "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-No.14-[OPEN]-1417301935",
       "end": "",
       "order": 2,
-      "featured": false
+      "featured": false,
+      "thumb": "images/ad-014-thumb.png",
+      "gallery": "https://www.pixiv.net/en/users/51603931"
     },
     {
       "key": "ad-001",
@@ -152,6 +189,7 @@ window.SHOP = {
       "mi": "5 USD",
       "rewards": "Included with every bid (SB+)\n\n• PNG / PSD / CLIP files\n\n• Uncensored and normal versions\n\nBid $120+\n\n• Commercial use allowed\n\n• Can change skin color, costume color, or parts of the design color\n\nBid $350+\n\n• Everything above\n\n• Full character sheet",
       "image": "images/ad-013.png",
+      "thumb": "images/ad-013-thumb.png",
       "image2": "",
       "image3": "",
       "title2": "",
@@ -161,7 +199,8 @@ window.SHOP = {
       "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-No.13---FOX-SPIRITS-[AUCTION]-1416949679",
       "end": "",
       "order": 1,
-      "featured": false
+      "featured": false,
+      "gallery": "https://x.com/Maridix3"
     }
   ]
 };
