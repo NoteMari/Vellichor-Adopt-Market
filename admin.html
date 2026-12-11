@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Vellichor Data Editor</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;600;700;800&display=swap">
+<style>
+:root{--bg:#f7f5fe;--card:#fff;--stage:#f3f0fc;--line:#e6e0f6;--ink:#2a2350;--mute:#7d77a0;--accent:#6a4bc9;--open:#1f9d57;--auc:#b86e0a;--closed:#8a87a0;--sold:#d6457c;--danger:#c0392b;--sh:0 6px 20px rgba(79,58,160,.10);--grad:linear-gradient(135deg,#7a5ae0,#4f35ad);color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:400 15px/1.55 Nunito,"Noto Sans Thai",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{max-width:1400px;margin:0 auto;padding:12px clamp(14px,2.5vw,32px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:20px;background:linear-gradient(135deg,#6a4bc9,#3f7ee8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.brand small{font-weight:600;font-size:13px;-webkit-text-fill-color:var(--mute);color:var(--mute);margin-left:8px}
+.sp{flex:1}
+.badge{font-size:13px;color:var(--mute)}
+.badge.warn{color:var(--auc);font-weight:700}
+.btn{border:1.5px solid color-mix(in srgb,var(--accent) 35%,transparent);background:var(--card);color:var(--accent);font-weight:700;padding:8px 18px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--stage)}
+.btn.pri{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 6px 14px rgba(90,63,181,.3)}
+.btn.pri:hover{filter:brightness(1.06)}
+.btn.sm{padding:5px 12px;font-size:13px}
+.btn.dng{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%,transparent)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs{max-width:1400px;margin:0 auto;padding:0 clamp(14px,2.5vw,32px) 12px;display:flex;gap:6px;flex-wrap:wrap}
+.tabs .btn[aria-selected=true]{background:var(--grad);color:#fff;border-color:transparent}
+main{max-width:1400px;margin:0 auto;padding:22px clamp(14px,2.5vw,32px) 80px}
+.note{background:var(--stage);border:1px dashed color-mix(in srgb,var(--accent) 45%,transparent);border-radius:14px;padding:10px 14px;margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.note span{flex:1;min-width:200px}
+.dz{display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);gap:22px;align-items:start}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh)}
+.listpane{padding:14px;position:sticky;top:112px;max-height:calc(100vh - 130px);display:flex;flex-direction:column;gap:10px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tools .btn{grid-column:1/-1}
+.cnt{font-size:13px;color:var(--mute)}
+ul.list{list-style:none;margin:0;padding:0;overflow:auto;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin}
+.row{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:8px;border:2px solid transparent;border-radius:14px;background:var(--bg);cursor:pointer}
+.row[aria-current=true]{border-color:var(--accent);background:var(--card);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.row .th{width:44px;height:58px;border-radius:8px;background:var(--stage);overflow:hidden;display:grid;place-items:center;font-size:10px;color:var(--mute)}
+.row .th img{width:100%;height:100%;object-fit:cover}
+.row b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .sub{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .tx{min-width:0}
+.pill{font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.s-open{color:var(--open);background:color-mix(in srgb,var(--open) 16%,transparent)}
+.s-auction{color:var(--auc);background:color-mix(in srgb,var(--auc) 18%,transparent)}
+.s-closed{color:var(--closed);background:color-mix(in srgb,var(--closed) 20%,transparent)}
+.s-sold{color:var(--sold);background:color-mix(in srgb,var(--sold) 16%,transparent)}
+.formpane{padding:clamp(14px,2vw,24px)}
+.fh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.fh h2{margin:0;font-size:22px;font-weight:800;flex:1;min-width:160px;overflow-wrap:anywhere}
+.card{background:var(--bg);border-radius:16px;padding:14px 16px;margin-top:14px}
+.card h3{margin:0 0 6px;font-size:16px;font-weight:800}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px}
+label.f{display:block;margin-top:10px;min-width:0}
+.fl{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.hint{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+input[type=text],input[type=number],input[type=url],input[type=password],input[type=datetime-local],select,textarea{width:100%;margin-top:3px;padding:9px 11px;background:#fff;border:1.5px solid var(--line);border-radius:12px}
+textarea{resize:vertical;line-height:1.5}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+.chk{display:flex;gap:8px;align-items:center;margin-top:14px;font-weight:600}
+.chk input{width:18px;height:18px;accent-color:var(--accent)}
+.imgf{display:flex;gap:10px;align-items:flex-start;margin-top:10px}
+.imgf .in{flex:1;min-width:0}
+.imgf .in .btn{margin-top:6px}
+.prev{width:88px;height:88px;border-radius:12px;background:#fff;border:1.5px dashed var(--line);display:grid;place-items:center;overflow:hidden;flex:none;text-align:center;font-size:11px;color:var(--mute);padding:4px}
+.prev img{width:100%;height:100%;object-fit:contain}
+.arow{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--bg);margin-top:10px}
+.av{width:52px;height:52px;border-radius:50%;background:var(--stage);display:grid;place-items:center;font-weight:800;font-size:20px;color:var(--accent);overflow:hidden;flex:none}
+.av img{width:100%;height:100%;object-fit:cover}
+.ac{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ac input{margin:0}
+.ctl{display:flex;flex-direction:column;gap:4px}
+.warns{margin:0;padding-left:20px}
+.warns li{margin:3px 0}
+.ok{color:var(--open);font-weight:700}
+pre.out,textarea.out{width:100%;height:340px;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px;white-space:pre;overflow:auto}
+.steps{margin:6px 0 0;padding-left:20px}
+.empty{text-align:center;color:var(--mute);padding:36px 0}
+.drop{outline:3px dashed var(--accent);outline-offset:-10px}
+@media(max-width:900px){.dz{grid-template-columns:1fr}.listpane{position:static;max-height:420px}.g2,.g3,.ac{grid-template-columns:1fr}.brand small{display:none}}
+</style>
+</head>
+<body>
+<div class="top">
+ <div class="bar">
+  <span class="brand">Vellichor Data Editor<small>แก้ข้อมูลแล้วกด Publish ขึ้น GitHub</small></span>
+  <span class="sp"></span>
+  <span class="badge" id="st"></span>
+  <button class="btn" id="imp" type="button">นำเข้า data.js</button>
+  <input type="file" id="impf" accept=".js,.json,text/javascript,application/json" hidden>
+  <button class="btn" id="exp" type="button">Export data.js</button>
+  <button class="btn pri" id="pub" type="button">Publish ขึ้น GitHub</button>
+ </div>
+ <nav class="tabs" id="tabs" role="tablist"></nav>
+</div>
+<main id="app"></main>
+<datalist id="artistsDL"></datalist>
+<script src="data.js"></script>
+<script>
+(function(){
+"use strict";
+var KEY="vellichor-editor-draft";
+var STATUS=[["open","Open"],["auction","On auction"],["closed","Closed"],["sold","Sold"]];
+var TABS=[["designs","ชุด adopt"],["rules","กติกา / เงื่อนไข"],["artists","Artist Member"],["site","ตั้งค่าเว็บ"],["export","ตรวจ & Publish"]];
+var OBJ={},$=function(s){return document.querySelector(s)};
+var S=null,tab="designs",selKey=null,q="",fstat="",dirty=false,refreshList=null,fromDraft=false;
+
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function https(u){return /^https:\/\//.test(u||"")}
+function toLocal(iso){if(!iso)return"";var d=new Date(iso);if(isNaN(d))return"";var p=function(n){return String(n).padStart(2,"0")};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes())}
+function artistsOf(x){return String(x.artist||"").split(/\s*(?:&|,|\/)\s*/).map(function(a){return a.trim()}).filter(Boolean)}
+function derivedArtists(items){var seen={},out=[];items.forEach(function(x){artistsOf(x).forEach(function(n){if(!seen[n.toLowerCase()]){seen[n.toLowerCase()]=1;out.push({name:n,image:"",url:""})}})});return out}
+
+/* ---------- load / normalise ---------- */
+function normalise(d){
+ d=d||{};var s={title:d.title||"Vellichor Adopt Market",tagline:d.tagline||"",terms:Array.isArray(d.terms)?d.terms.slice():[],rules:Array.isArray(d.rules)?d.rules.slice():[],items:Array.isArray(d.items)?d.items:[],artists:null};
+ var seen={};
+ s.items.forEach(function(it,i){
+  ["code","name","artist","owner","bid","bidder","sb","ab","mi","rewards","image","thumb","gallery","art","end"].forEach(function(k){if(it[k]==null)it[k]=""});
+  if(!it.status||!STATUS.some(function(x){return x[0]===it.status}))it.status="open";
+  it.order=Number(it.order)||0;it.featured=!!it.featured;
+  if(!it.key||seen[it.key])it.key="i"+Date.now().toString(36)+i;
+  seen[it.key]=1});
+ s.artists=Array.isArray(d.artists)?d.artists.map(function(a){return{name:a.name||"",image:a.image||"",url:a.url||""}}):derivedArtists(s.items);
+ return s}
+function loadInitial(){
+ var draft=null;try{draft=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
+ if(draft&&Array.isArray(draft.items)){fromDraft=true;return normalise(draft)}
+ return normalise(window.SHOP?clone(window.SHOP):null)}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}}
+function changed(){dirty=true;var ok=persist();stat(ok?"แก้ไขแล้ว · บันทึกร่างอัตโนมัติ · ยังไม่ได้ Export":"บันทึกร่างอัตโนมัติไม่ได้ (พื้นที่เต็ม) — Export เก็บไว้ก่อน",true);if(refreshList)refreshList();refreshExp()}
+function stat(t,warn){var b=$("#st");b.textContent=t||"";b.className="badge"+(warn?" warn":"")}
+addEventListener("beforeunload",function(e){if(dirty){e.preventDefault();e.returnValue=""}});
+
+
+/* ---------- picked image files, tidy names, zip ---------- */
+var FILES={};
+var FLAB={image:"รูปหลัก",thumb:"รูปย่อแนวตั้ง"};
+function slug(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")}
+function fid(kind,h,f){return(kind==="item"?"i:"+h.key:"a:"+(h.__k||(h.__k="a"+Math.random().toString(36).slice(2,9))))+"|"+f}
+function tidy(e){
+ var m=String(e.file.name).match(/\.([A-Za-z0-9]+)$/),ext=(m?m[1]:"png").toLowerCase();if(ext==="jpeg")ext="jpg";
+ var base;
+ if(e.kind==="item"){var c=slug(e.holder.code)||slug(e.holder.name)||"design";var sf={image:"",thumb:"-thumb"};base=c+(e.field in sf?sf[e.field]:"-"+e.field)}
+ else base="artist-"+(slug(e.holder.name)||"member");
+ return{base:base,ext:ext}}
+function plan(){
+ var used={},out=[];
+ Object.keys(FILES).forEach(function(id){var e=FILES[id];
+  var ok=e.kind==="item"?S.items.indexOf(e.holder)>=0:S.artists.indexOf(e.holder)>=0;if(!ok)return;
+  var t=tidy(e),name=t.base+"."+t.ext,n=2;while(used[name]){name=t.base+"-"+n+"."+t.ext;n++}
+  used[name]=1;out.push({entry:e,name:name})});
+ return out}
+function applyPlan(pl){pl.forEach(function(x){var pth="images/"+x.name;x.entry.holder[x.entry.field]=pth;OBJ[pth]=x.entry.url})}
+function registerFile(h,field,file,kind){
+ var id=fid(kind,h,field);if(FILES[id]&&FILES[id].url){try{URL.revokeObjectURL(FILES[id].url)}catch(e){}}
+ FILES[id]={id:id,holder:h,field:field,kind:kind,file:file,url:URL.createObjectURL(file)};
+ applyPlan(plan())}
+function refreshExp(){var n=plan().length;var pb=$("#pub");if(pb)pb.textContent=n?"Publish ขึ้น GitHub (+"+n+" รูป)":"Publish ขึ้น GitHub";$("#exp").textContent=n?"Export .zip (data.js + "+n+" รูป)":"Export data.js"}
+var CT=null;
+function crc32(u){if(!CT){CT=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;CT[n]=c>>>0}}var c=0xFFFFFFFF;for(var i=0;i<u.length;i++)c=CT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function makeZip(files){
+ var enc=new TextEncoder(),parts=[],cen=[],off=0,d=new Date();
+ var dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+ files.forEach(function(f){
+  var nb=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
+  var lh=new DataView(new ArrayBuffer(30));lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint16(8,0,true);lh.setUint16(10,dt,true);lh.setUint16(12,dd,true);lh.setUint32(14,crc,true);lh.setUint32(18,sz,true);lh.setUint32(22,sz,true);lh.setUint16(26,nb.length,true);lh.setUint16(28,0,true);
+  parts.push(lh.buffer,nb,f.data);
+  var ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(10,0,true);ch.setUint16(12,dt,true);ch.setUint16(14,dd,true);ch.setUint32(16,crc,true);ch.setUint32(20,sz,true);ch.setUint32(24,sz,true);ch.setUint16(28,nb.length,true);ch.setUint32(42,off,true);
+  cen.push(ch.buffer,nb);off+=30+nb.length+sz});
+ var csz=0;cen.forEach(function(b){csz+=b.byteLength});
+ var end=new DataView(new ArrayBuffer(22));end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,csz,true);end.setUint32(16,off,true);
+ return new Blob(parts.concat(cen,[end.buffer]),{type:"application/zip"})}
+function saveBlob(blob,name){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)}
+
+/* ---------- field helpers ---------- */
+function mk(label,input,hint){var l=el("label","f");l.appendChild(el("span","fl",label));l.appendChild(input);if(hint)l.appendChild(el("span","hint",hint));return l}
+function txt(o,k,opt){opt=opt||{};var i=document.createElement("input");i.type=opt.type||"text";if(opt.ph)i.placeholder=opt.ph;if(opt.list)i.setAttribute("list",opt.list);i.value=o[k]==null?"":o[k];i.oninput=function(){o[k]=opt.type==="number"?(Number(i.value)||0):i.value;changed();if(opt.on)opt.on()};return i}
+function area(o,k,rows,ph){var t=document.createElement("textarea");t.rows=rows||4;if(ph)t.placeholder=ph;t.value=o[k]||"";t.oninput=function(){o[k]=t.value;changed()};return t}
+function sel(o,k,opts){var s=document.createElement("select");opts.forEach(function(p){var op=el("option",null,p[1]);op.value=p[0];s.appendChild(op)});s.value=o[k]||opts[0][0];s.onchange=function(){o[k]=s.value;changed()};return s}
+function imgField(o,k,label,hint){
+ var w=el("div","imgf"),pv=el("div","prev"),box=el("div","in"),i=txt(o,k,{ph:"images/ad-001.png",on:upd});
+ i.addEventListener("input",function(){delete FILES[fid("item",o,k)];refreshExp()});
+ var fi=document.createElement("input");fi.type="file";fi.accept="image/*";fi.hidden=true;
+ var b=el("button","btn sm","เลือกไฟล์รูป");b.type="button";b.onclick=function(){fi.click()};
+ fi.onchange=function(){var f=fi.files[0];if(!f)return;registerFile(o,k,f,"item");i.value=o[k];changed();refreshExp();upd()};
+ function upd(){pv.textContent="";var v=String(o[k]||"").trim();if(!v){pv.textContent="ไม่มีรูป";return}
+  var im=document.createElement("img");im.alt="";im.src=OBJ[v]||v;im.onerror=function(){pv.textContent="หาไฟล์ไม่เจอ"};pv.appendChild(im)}
+ upd();box.appendChild(mk(label,i,hint));box.appendChild(b);box.appendChild(fi);w.appendChild(pv);w.appendChild(box);return w}
+function card(title){var c=el("div","card");c.appendChild(el("h3",null,title));return c}
+
+/* ---------- designs ---------- */
+function sorted(){return S.items.slice().sort(function(a,b){return b.order-a.order})}
+function nextNo(){return S.items.reduce(function(a,x){return Math.max(a,parseInt(String(x.code).replace(/\D/g,""),10)||0)},0)+1}
+function maxOrder(){return S.items.reduce(function(a,x){return Math.max(a,x.order)},0)}
+function pad(n){return String(n).padStart(3,"0")}
+function newItem(base){
+ var n=nextNo(),it=base?clone(base):{status:"open",artist:"",owner:"",bid:"",bidder:"",sb:"",ab:"",mi:"",rewards:"",image:"",thumb:"",gallery:"",art:"",end:""};
+ it.key="i"+Date.now().toString(36);it.code="AD-"+pad(n);it.name=base?base.name+" (copy)":"Adoptable "+pad(n);it.order=maxOrder()+1;it.featured=false;return it}
+function renumber(){var l=sorted(),n=l.length;l.forEach(function(x,i){x.order=n-i})}
+function move(it,dir){renumber();var l=sorted(),i=l.indexOf(it),j=i+dir;if(j<0||j>=l.length)return;var t=l[i].order;l[i].order=l[j].order;l[j].order=t;changed()}
+function cur(){var l=sorted();return l.filter(function(x){return x.key===selKey})[0]||l[0]||null}
+
+function viewDesigns(app){
+ if(fromDraft){var nb=el("div","note");nb.appendChild(el("span",null,"กำลังใช้ร่างที่บันทึกไว้ในเบราว์เซอร์นี้ (ไม่ใช่ data.js ล่าสุด)"));var rb=el("button","btn sm","โหลดจาก data.js ใหม่ (ทิ้งร่าง)");rb.onclick=function(){if(!confirm("ทิ้งร่างที่ค้างไว้และโหลดจาก data.js ใหม่?"))return;try{localStorage.removeItem(KEY)}catch(e){}S=normalise(window.SHOP?clone(window.SHOP):null);FILES={};fromDraft=false;dirty=false;selKey=null;stat("โหลดจาก data.js แล้ว");render()};nb.appendChild(rb);var kb=el("button","btn sm","ใช้ร่างต่อ");kb.onclick=function(){fromDraft=false;render()};nb.appendChild(kb);app.appendChild(nb)}
+ var dz=el("div","dz"),lp=el("div","pane listpane"),fp=el("div","pane formpane");
+ var tools=el("div","tools"),add=el("button","btn pri","+ เพิ่มชุดใหม่");add.onclick=function(){var it=newItem();S.items.push(it);selKey=it.key;changed();render()};
+ var qi=document.createElement("input");qi.type="text";qi.placeholder="ค้นหารหัส / ชื่อ / ศิลปิน";qi.value=q;qi.oninput=function(){q=qi.value;list()};
+ var fs=sel({v:fstat},"v",[["","ทุกสถานะ"]].concat(STATUS));fs.onchange=function(){fstat=fs.value;list()};
+ tools.appendChild(add);tools.appendChild(qi);tools.appendChild(fs);
+ var cnt=el("div","cnt"),ul=el("ul","list");lp.appendChild(tools);lp.appendChild(cnt);lp.appendChild(ul);
+ function list(){
+  ul.textContent="";var all=sorted(),lq=q.trim().toLowerCase();
+  var f=all.filter(function(x){return(!fstat||x.status===fstat)&&(!lq||(x.code+" "+x.name+" "+x.artist).toLowerCase().indexOf(lq)>=0)});
+  cnt.textContent="แสดง "+f.length+" / "+all.length+" ชุด (เรียงลำดับตามเลขลำดับ มาก→น้อย)";
+  if(!f.length)ul.appendChild(el("li","empty","ไม่พบชุดที่ตรงกับตัวกรอง"));
+  var c=cur();
+  f.forEach(function(it){
+   var li=el("li","row");li.tabIndex=0;li.setAttribute("role","button");if(c&&it.key===c.key)li.setAttribute("aria-current","true");
+   var th=el("div","th"),src=it.thumb||it.image;if(src){var im=document.createElement("img");im.alt="";im.src=OBJ[src]||src;im.onerror=function(){th.textContent="–"};th.appendChild(im)}else th.textContent="–";
+   var tx=el("div","tx");tx.appendChild(el("b",null,it.name||"(ไม่มีชื่อ)"));tx.appendChild(el("div","sub",it.code+" · "+(it.artist||"ไม่ระบุศิลปิน")));
+   var p=el("span","pill s-"+it.status,(STATUS.filter(function(s){return s[0]===it.status})[0]||["",it.status])[1]);
+   li.appendChild(th);li.appendChild(tx);li.appendChild(p);
+   var pick=function(){selKey=it.key;list();form();if(innerWidth<=900)fp.scrollIntoView({behavior:"smooth",block:"start"})};
+   li.onclick=pick;li.onkeydown=function(e){if(e.target===li&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick()}};
+   ul.appendChild(li)})}
+ function form(){
+  fp.textContent="";var it=cur();
+  if(!it){fp.appendChild(el("p","empty","ยังไม่มีชุด adopt — กด “+ เพิ่มชุดใหม่”"));return}
+  var fh=el("div","fh"),h=el("h2",null,it.name||"(ไม่มีชื่อ)");fh.appendChild(h);
+  var up=el("button","btn sm","↑ ขึ้น"),dn=el("button","btn sm","↓ ลง"),dp=el("button","btn sm","ทำซ้ำ"),del=el("button","btn sm dng","ลบ");
+  [up,dn,dp,del].forEach(function(b){b.type="button"});
+  up.title="ย้ายขึ้น (ลำดับมากขึ้น)";dn.title="ย้ายลง";
+  up.onclick=function(){move(it,-1);form()};dn.onclick=function(){move(it,1);form()};
+  dp.onclick=function(){var n=newItem(it);S.items.push(n);selKey=n.key;changed();render()};
+  var tm=null;del.onclick=function(){if(!del.dataset.s){del.dataset.s=1;del.textContent="กดอีกครั้งเพื่อลบ";tm=setTimeout(function(){delete del.dataset.s;del.textContent="ลบ"},3000);return}clearTimeout(tm);S.items=S.items.filter(function(x){return x.key!==it.key});selKey=null;changed();render()};
+  fh.appendChild(up);fh.appendChild(dn);fh.appendChild(dp);fh.appendChild(del);fp.appendChild(fh);
+
+  var c1=card("ข้อมูลหลัก"),g=el("div","g2");
+  g.appendChild(mk("รหัส (Code)",txt(it,"code")));
+  g.appendChild(mk("ชื่อ",txt(it,"name",{on:function(){h.textContent=it.name||"(ไม่มีชื่อ)"}})));
+  g.appendChild(mk("ศิลปิน",txt(it,"artist",{list:"artistsDL"}),"หลายคนคั่นด้วย & เช่น Elina & Mint"));
+  g.appendChild(mk("สถานะ",sel(it,"status",STATUS)));
+  g.appendChild(mk("ลำดับ (เลขมากอยู่ก่อน)",txt(it,"order",{type:"number"})));
+  c1.appendChild(g);
+  var fl=el("label","chk"),cb=document.createElement("input");cb.type="checkbox";cb.checked=!!it.featured;
+  cb.onchange=function(){if(cb.checked)S.items.forEach(function(x){x.featured=false});it.featured=cb.checked;changed()};
+  fl.appendChild(cb);fl.appendChild(document.createTextNode("เป็นชุดเด่น (Featured) — มีได้ชุดเดียว"));c1.appendChild(fl);fp.appendChild(c1);
+
+  var c2=card("การประมูล"),g2=el("div","g2");
+  g2.appendChild(mk("Starting bid (SB)",txt(it,"sb",{ph:"100 USD"}),"ใช้กรอง slider ราคา ควรขึ้นต้นด้วยตัวเลข"));
+  g2.appendChild(mk("Auto buy (AB)",txt(it,"ab",{ph:"500 USD"}),"เว้นว่างถ้าไม่มี Auto buy"));
+  g2.appendChild(mk("Minimum increase (MI)",txt(it,"mi",{ph:"5 USD"})));
+  g2.appendChild(mk("ยอด bid ปัจจุบัน / ยอดสุดท้าย",txt(it,"bid",{ph:"$120.00 USD"})));
+  g2.appendChild(mk("ผู้ bid ปัจจุบัน / ผู้ชนะ",txt(it,"bidder")));
+  g2.appendChild(mk("เจ้าของ (Owner)",txt(it,"owner"),"แสดงเมื่อสถานะ Sold"));
+  var en=document.createElement("input");en.type="datetime-local";en.value=toLocal(it.end);en.oninput=function(){var d=en.value?new Date(en.value):null;it.end=d&&!isNaN(d)?d.toISOString():"";changed()};
+  g2.appendChild(mk("เวลาสิ้นสุดประมูล",en,"ใช้เวลาตามเครื่องคุณ · แสดงนับถอยหลังเมื่อสถานะ On auction"));
+  c2.appendChild(g2);
+  c2.appendChild(mk("Rewards",area(it,"rewards",9,"# Included with every bid\nFull reference sheet\n# Bid $120+\nExtra icon"),"บรรทัดที่ขึ้นต้นด้วย # (หรือ Bid $xxx+) = หัวข้อระดับ บรรทัดอื่น = ของที่ได้"));
+  fp.appendChild(c2);
+
+  var c3=card("รูปภาพ");
+  c3.appendChild(el("p","hint","กด “เลือกไฟล์รูป” แล้วระบบจะตั้งชื่อไฟล์ให้ (เช่น ad-007.png) และใส่รูปลงใน .zip ตอน Export · รูปที่เลือกไว้จะหายถ้ารีเฟรชหน้าก่อน Export"));c3.appendChild(imgField(it,"image","รูปหลัก (แนวนอน)","ใช้รูปเดิมใน GitHub: พิมพ์ path เอง เช่น images/ad-007.png"));
+  c3.appendChild(imgField(it,"thumb","รูปย่อหน้าแรก (แนวตั้ง 9:16)","เว้นว่าง = ใช้รูปหลัก"));
+  var g3=el("div","g2");
+  g3.appendChild(mk("การแสดงรูป",sel(it,"fit",[["cover","เต็มกรอบ (ครอปส่วนเกิน)"],["contain","เห็นทั้งภาพ (อาจมีขอบ)"]])));
+  g3.appendChild(mk("จุดโฟกัสเวลาครอป",sel(it,"pos",[["50% 50%","กลาง"],["50% 0%","บน"],["50% 100%","ล่าง"],["0% 50%","ซ้าย"],["100% 50%","ขวา"]])));
+  c3.appendChild(g3);
+  fp.appendChild(c3);
+
+  var c4=card("ลิงก์"),g4=el("div","g2");
+  g4.appendChild(mk("Artist Gallery (https://)",txt(it,"gallery",{type:"url",ph:"https://"})));
+  g4.appendChild(mk("ลิงก์ DeviantArt (https://)",txt(it,"art",{type:"url",ph:"https://"})));
+  c4.appendChild(g4);fp.appendChild(c4)}
+ refreshList=list;dz.appendChild(lp);dz.appendChild(fp);app.appendChild(dz);list();form()}
+
+/* ---------- rules ---------- */
+function lines(o,k,rows,label,hint){var t=document.createElement("textarea");t.rows=rows;t.value=o[k].join("\n");t.oninput=function(){o[k]=t.value.split("\n").map(function(x){return x.trim()}).filter(Boolean);changed()};return mk(label,t,hint)}
+function viewRules(app){
+ var p=el("div","pane formpane"),c1=card("เงื่อนไขประมูล (แสดงในกล่อง Auction details ทุกชุด)");
+ c1.appendChild(lines(S,"terms",5,"1 บรรทัด = 1 ข้อ","เช่น Auction ends: 48 hours after the first bid"));
+ var c2=card("Rules (แสดงใต้รูปในหน้ารายละเอียด)");c2.appendChild(lines(S,"rules",14,"1 บรรทัด = 1 ข้อ","ระบบใส่เลขข้อให้เอง ไม่ต้องพิมพ์เลข"));
+ p.appendChild(c1);p.appendChild(c2);app.appendChild(p)}
+
+/* ---------- artists ---------- */
+function viewArtists(app){
+ var p=el("div","pane formpane");p.appendChild(el("h2",null,"Artist Member"));
+ p.appendChild(el("p","hint","ชื่อ · รูปโปรไฟล์ (images/xxx.png หรือ https://) · ลิงก์ portfolio (https://) — ลำดับในรายการ = ลำดับที่แสดงบนเว็บ"));
+ var box=el("div");
+ function rows(){box.textContent="";S.artists.forEach(function(a,idx){
+  var r=el("div","arow"),av=el("div","av"),ac=el("div","ac"),ct=el("div","ctl");
+  function show(){av.textContent="";var v=String(a.image||"").trim();if(v){var im=document.createElement("img");im.alt="";im.src=OBJ[v]||v;im.onerror=function(){av.textContent=(a.name||"?").charAt(0).toUpperCase()};av.appendChild(im)}else av.textContent=(a.name||"?").trim().charAt(0).toUpperCase()}
+  show();
+  var n=txt(a,"name",{ph:"ชื่อ",on:show}),im=txt(a,"image",{ph:"images/elina.png",on:show}),u=txt(a,"url",{type:"url",ph:"https://portfolio"});
+  n.style.marginTop=im.style.marginTop=u.style.marginTop="0";im.addEventListener("input",function(){delete FILES[fid("artist",a,"image")];refreshExp()});n.addEventListener("input",function(){if(FILES[fid("artist",a,"image")]){applyPlan(plan());im.value=a.image;show()}});
+  var fi=document.createElement("input");fi.type="file";fi.accept="image/*";fi.hidden=true;
+  var pb=el("button","btn sm","เลือกรูป");pb.type="button";pb.onclick=function(){fi.click()};
+  fi.onchange=function(){var f=fi.files[0];if(!f)return;registerFile(a,"image",f,"artist");im.value=a.image;changed();refreshExp();show()};
+  var iw=el("div");iw.style.cssText="display:flex;gap:6px";iw.appendChild(im);iw.appendChild(pb);iw.appendChild(fi);
+  ac.appendChild(n);ac.appendChild(iw);ac.appendChild(u);
+  var up=el("button","btn sm","↑"),dn=el("button","btn sm","↓"),rm=el("button","btn sm dng","ลบ");
+  [up,dn,rm].forEach(function(b){b.type="button"});
+  up.onclick=function(){if(idx>0){S.artists.splice(idx-1,0,S.artists.splice(idx,1)[0]);changed();rows()}};
+  dn.onclick=function(){if(idx<S.artists.length-1){S.artists.splice(idx+1,0,S.artists.splice(idx,1)[0]);changed();rows()}};
+  rm.onclick=function(){S.artists.splice(idx,1);changed();rows()};
+  ct.appendChild(up);ct.appendChild(dn);ct.appendChild(rm);
+  r.appendChild(av);r.appendChild(ac);r.appendChild(ct);box.appendChild(r)});
+  if(!S.artists.length)box.appendChild(el("p","empty","ยังไม่มีศิลปิน"))}
+ rows();p.appendChild(box);
+ var bar=el("div");bar.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px";
+ var add=el("button","btn pri","+ เพิ่มศิลปิน");add.onclick=function(){S.artists.push({name:"",image:"",url:""});changed();rows();var l=box.querySelectorAll(".arow");var f=l[l.length-1].querySelector("input");f.focus()};
+ var sy=el("button","btn","ดึงชื่อจากชุด adopt ที่ยังไม่อยู่ในรายการ");sy.onclick=function(){var have={};S.artists.forEach(function(a){have[String(a.name).toLowerCase()]=1});var n=0;derivedArtists(S.items).forEach(function(a){if(!have[a.name.toLowerCase()]){S.artists.push(a);n++}});if(n)changed();rows();sy.textContent=n?"เพิ่ม "+n+" คนแล้ว":"ไม่มีชื่อใหม่ให้เพิ่ม";setTimeout(function(){sy.textContent="ดึงชื่อจากชุด adopt ที่ยังไม่อยู่ในรายการ"},2000)};
+ bar.appendChild(add);bar.appendChild(sy);p.appendChild(bar);app.appendChild(p)}
+
+/* ---------- site ---------- */
+function viewSite(app){var p=el("div","pane formpane"),c=card("ข้อมูลเว็บ");c.appendChild(mk("ชื่อเว็บ (Title)",txt(S,"title")));c.appendChild(mk("คำโปรย (Tagline)",txt(S,"tagline")));p.appendChild(c);app.appendChild(p)}
+
+/* ---------- export ---------- */
+function clean(){
+ var t=function(v){return typeof v==="string"?v.trim():v};
+ var items=S.items.map(function(it){var o={};Object.keys(it).forEach(function(k){o[k]=t(it[k])});o.order=Number(it.order)||0;o.featured=!!it.featured;return o});
+ return{title:t(S.title),tagline:t(S.tagline),terms:S.terms.map(t).filter(Boolean),rules:S.rules.map(t).filter(Boolean),artists:S.artists.filter(function(a){return String(a.name).trim()}).map(function(a){return{name:t(a.name),image:t(a.image),url:t(a.url)}}),items:items}}
+function outText(){var d=clean();return"window.SHOP = "+JSON.stringify(d,null,2)+";\n"}
+function checks(){
+ var w=[],d=clean(),codes={};
+ d.items.forEach(function(it){var n=it.code+" "+it.name;
+  if(codes[it.code])w.push(n+": รหัสซ้ำกับชุดอื่น");codes[it.code]=1;
+  if(!it.image)w.push(n+": ยังไม่มีรูปหลัก");
+  if(it.gallery&&!https(it.gallery))w.push(n+": Artist Gallery ต้องขึ้นต้นด้วย https://");
+  if(it.art&&!https(it.art))w.push(n+": ลิงก์ DeviantArt ต้องขึ้นต้นด้วย https://");
+  if((it.status==="open"||it.status==="auction")&&!it.art)w.push(n+": ยังไม่มีลิงก์ DeviantArt (ปุ่มจะขึ้น coming soon)");
+  if(it.status==="auction"&&!it.end)w.push(n+": สถานะ On auction แต่ยังไม่ได้ใส่เวลาสิ้นสุด (ไม่มีนับถอยหลัง)");
+  if(it.status==="sold"&&!it.owner)w.push(n+": สถานะ Sold แต่ยังไม่ได้ใส่เจ้าของ");
+  if(it.sb&&isNaN(parseFloat(String(it.sb).replace(/[^0-9.]/g,""))))w.push(n+": Starting bid ไม่มีตัวเลข (slider กรองราคาไม่ได้)")});
+ d.artists.forEach(function(a){if(a.url&&!https(a.url))w.push("Artist "+a.name+": ลิงก์ต้องขึ้นต้นด้วย https://")});
+ var names={};d.artists.forEach(function(a){names[a.name.toLowerCase()]=1});
+ var miss={};d.items.forEach(function(it){artistsOf(it).forEach(function(n){if(!names[n.toLowerCase()])miss[n]=1})});
+ plan().forEach(function(x){if(x.entry.file.size>2*1024*1024)w.push("รูป "+x.name+" ใหญ่ "+(x.entry.file.size/1048576).toFixed(1)+" MB — ควรย่อให้เล็กกว่า 2 MB เพื่อให้เว็บโหลดไว")});
+ Object.keys(miss).forEach(function(n){w.push("ศิลปิน “"+n+"” อยู่ในชุด adopt แต่ยังไม่อยู่ใน Artist Member")});
+ return w}
+function exportDataOnly(){
+ saveBlob(new Blob([outText()],{type:"text/javascript"}),"data.js");
+ dirty=false;stat("Export data.js แล้ว · "+new Date().toLocaleTimeString())}
+function exportAll(){
+ var pl=plan();if(!pl.length){exportDataOnly();return}
+ applyPlan(pl);persist();
+ var files=[{name:"data.js",data:new TextEncoder().encode(outText())}];
+ Promise.all(pl.map(function(x){return x.entry.file.arrayBuffer()})).then(function(bufs){
+  pl.forEach(function(x,i){files.push({name:"images/"+x.name,data:new Uint8Array(bufs[i])})});
+  var d=new Date(),z=function(n){return String(n).padStart(2,"0")};
+  saveBlob(makeZip(files),"vellichor-update-"+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+"-"+z(d.getHours())+z(d.getMinutes())+".zip");
+  dirty=false;stat("Export .zip แล้ว ("+pl.length+" รูป) · "+d.toLocaleTimeString());render()
+ },function(){alert("อ่านไฟล์รูปไม่ได้ — ลองเลือกรูปใหม่อีกครั้ง")})}
+function refPaths(pl){
+ var inPlan={};pl.forEach(function(x){inPlan["images/"+x.name]=1});var seen={},out=[];
+ function add(v){v=String(v||"").trim();if(/^images\//.test(v)&&!inPlan[v]&&!seen[v]){seen[v]=1;out.push(v)}}
+ S.items.forEach(function(it){["image","thumb"].forEach(function(k){add(it[k])})});S.artists.forEach(function(a){add(a.image)});return out}
+function imageCard(pl){
+ var c=card("รูปที่จะอยู่ใน .zip ("+pl.length+" ไฟล์)");
+ if(!pl.length)c.appendChild(el("p","hint","ยังไม่ได้เลือกไฟล์รูปในรอบนี้ — กด “เลือกไฟล์รูป” ในแท็บชุด adopt หรือ Artist Member ระบบจะตั้งชื่อไฟล์ให้และใส่ลงใน .zip เอง (รูปที่เลือกไว้จะหายถ้ารีเฟรชหน้า)"));
+ pl.forEach(function(x){
+  var r=el("div");r.style.cssText="display:flex;gap:10px;align-items:center;margin-top:8px";
+  var th=el("div","prev");th.style.cssText="width:48px;height:48px";var im=document.createElement("img");im.alt="";im.src=x.entry.url;th.appendChild(im);
+  var tx=el("div");tx.style.minWidth="0";var b=el("b",null,"images/"+x.name);b.style.overflowWrap="anywhere";tx.appendChild(b);
+  var use=x.entry.kind==="item"?(x.entry.holder.code||"")+" · "+(FLAB[x.entry.field]||x.entry.field):"Artist · "+(x.entry.holder.name||"(ไม่มีชื่อ)");
+  tx.appendChild(el("div","hint",use+" · "+(x.entry.file.size/1024).toFixed(0)+" KB · ไฟล์เดิม: "+x.entry.file.name));
+  r.appendChild(th);r.appendChild(tx);c.appendChild(r)});
+ var ref=refPaths(pl);
+ if(ref.length){var dt=document.createElement("details");dt.style.marginTop="12px";dt.appendChild(el("summary","hint","ไฟล์เดิมที่ data.js อ้างถึง แต่ไม่ได้อยู่ใน .zip ("+ref.length+") — ต้องมีอยู่ใน GitHub แล้ว"));var ul=el("ul","warns");ref.forEach(function(v){ul.appendChild(el("li",null,v))});dt.appendChild(ul);c.appendChild(dt)}
+ return c}
+function viewExport(app){
+ var p=el("div","pane formpane"),w=checks();
+ p.appendChild(el("h2",null,"ตรวจข้อมูลก่อน Publish / Export"));
+ if(w.length){var ul=el("ul","warns");w.forEach(function(x){ul.appendChild(el("li",null,x))});p.appendChild(ul);p.appendChild(el("p","hint","คำเตือนไม่ได้ห้าม Export — แก้หรือข้ามได้"))}
+ else p.appendChild(el("p","ok","✓ ไม่พบปัญหา"));
+ p.appendChild(ghCard());var bar=el("div");bar.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0";
+ var pl=plan(),d=el("button","btn pri",pl.length?"Export .zip (data.js + "+pl.length+" รูป)":"Export data.js"),d2=el("button","btn","Export data.js เท่านั้น"),c=el("button","btn","คัดลอกข้อความ"),cl=el("button","btn dng","ล้างร่างที่ค้างไว้");
+ d.onclick=exportAll;d2.onclick=exportDataOnly;
+ c.onclick=function(){var t=outText();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){c.textContent="คัดลอกแล้ว ✓"},function(){ta.select();c.textContent="เลือกข้อความแล้ว กด Ctrl+C"});setTimeout(function(){c.textContent="คัดลอกข้อความ"},2500)};
+ cl.onclick=function(){if(!cl.dataset.s){cl.dataset.s=1;cl.textContent="กดอีกครั้ง (งานที่ยังไม่ Export จะหาย)";return}try{localStorage.removeItem(KEY)}catch(e){}dirty=false;location.reload()};
+ bar.appendChild(d);if(pl.length)bar.appendChild(d2);bar.appendChild(c);bar.appendChild(cl);p.appendChild(bar);p.appendChild(imageCard(pl));
+ var ta=document.createElement("textarea");ta.className="out";ta.readOnly=true;ta.value=outText();p.appendChild(ta);
+ var h=el("div","card");h.appendChild(el("h3",null,"หรืออัปเดตเอง (ไม่ใช้ token)"));
+ var ol=el("ol","steps");["กด Export .zip แล้วแตกไฟล์","ใน GitHub กด Add file → Upload files แล้วลากทั้ง data.js และโฟลเดอร์ images จากที่แตกไว้ไปวาง (ไฟล์ชื่อซ้ำจะถูกแทนที่)","กด Commit changes","รอสักครู่แล้วรีเฟรชหน้าเว็บ"].forEach(function(x){ol.appendChild(el("li",null,x))});
+ h.appendChild(ol);p.appendChild(h);app.appendChild(p)}
+
+/* ---------- publish straight to GitHub (one commit via Git Data API) ---------- */
+var GKEY="vellichor-github",logEl=null,publishing=false;
+var GH=(function(){var d={repo:"",branch:"main",dir:"",token:""};try{var o=JSON.parse(localStorage.getItem(GKEY)||"{}");Object.keys(d).forEach(function(k){if(typeof o[k]==="string")d[k]=o[k]})}catch(e){}return d})();
+function ghSave(){try{localStorage.setItem(GKEY,JSON.stringify(GH))}catch(e){}}
+function ghReady(){return /^[\w.-]+\/[\w.-]+$/.test(GH.repo.trim())&&!!GH.token.trim()&&!!GH.branch.trim()}
+function ghDir(){var d=GH.dir.trim().replace(/^\/+|\/+$/g,"");return d?d+"/":""}
+function brPath(){return GH.branch.trim().split("/").map(encodeURIComponent).join("/")}
+function say(t,warn){stat(t,warn);if(logEl&&logEl.isConnected){logEl.textContent=t;logEl.style.color=warn?"var(--danger)":"";logEl.style.fontWeight=warn?"700":""}}
+function gh(method,path,body){
+ var h={"Accept":"application/vnd.github+json","Authorization":"Bearer "+GH.token.trim(),"X-GitHub-Api-Version":"2022-11-28"};
+ if(body)h["Content-Type"]="application/json";
+ return fetch("https://api.github.com/repos/"+GH.repo.trim()+path,{method:method,headers:h,body:body?JSON.stringify(body):undefined,cache:"no-store"}).then(function(r){
+  return r.json().catch(function(){return{}}).then(function(j){
+   if(!r.ok){var e=new Error(j.message||("HTTP "+r.status));e.status=r.status;throw e}
+   return j})})}
+function ghErr(e){
+ if(e&&e.status===401)return"token ไม่ถูกต้องหรือหมดอายุ — สร้างอันใหม่แล้ววางทับ";
+ if(e&&e.status===403)return"token ไม่มีสิทธิ์เขียน (ต้องเป็น Contents: Read and write) หรือถูกจำกัดการเรียกชั่วคราว — "+e.message;
+ if(e&&e.status===404)return"หา repo หรือ branch ไม่เจอ (เช็กชื่อ repo / branch และว่า token เลือก repo นี้ไว้)";
+ if(e&&(e.status===409||e.status===422))return"branch เพิ่งถูกแก้ระหว่างส่ง หรือข้อมูลไม่ถูกต้อง — ลองกด Publish อีกครั้ง ("+e.message+")";
+ if(e instanceof TypeError)return"เชื่อมต่อ GitHub ไม่ได้ — เช็กอินเทอร์เน็ต";
+ return(e&&e.message)||"เกิดข้อผิดพลาด"}
+function toB64(buf){var u=new Uint8Array(buf),s="",ch=0x8000;for(var i=0;i<u.length;i+=ch)s+=String.fromCharCode.apply(null,u.subarray(i,i+ch));return btoa(s)}
+function ghTest(){
+ if(!ghReady()){say("กรอก Repository / Branch / Token ให้ครบก่อน",true);return}
+ say("กำลังทดสอบ…");
+ gh("GET","").then(function(r){
+  if(r.permissions&&r.permissions.push===false)throw Object.assign(new Error("token อ่านได้อย่างเดียว"),{status:403});
+  return gh("GET","/git/ref/heads/"+brPath())}).then(function(){say("✓ เชื่อมต่อได้ — พร้อม Publish เข้า "+GH.repo.trim()+" ("+GH.branch.trim()+")")},function(e){say(ghErr(e),true)})}
+function publish(){
+ if(publishing)return;
+ if(!ghReady()){tab="export";refreshList=null;render();say("ตั้งค่า GitHub ก่อน (Repository / Branch / Token) แล้วกด Publish อีกครั้ง",true);window.scrollTo(0,0);return}
+ var pl=plan();applyPlan(pl);persist();
+ var dir=ghDir(),text=outText(),parent,base;
+ publishing=true;say("กำลังเชื่อมต่อ GitHub…");
+ gh("GET","/git/ref/heads/"+brPath()).then(function(r){parent=r.object.sha;return gh("GET","/git/commits/"+parent)})
+ .then(function(c){base=c.tree.sha;say("กำลังอัปโหลด "+(pl.length+1)+" ไฟล์…");
+  var jobs=pl.map(function(x){return x.entry.file.arrayBuffer().then(function(b){return gh("POST","/git/blobs",{content:toB64(b),encoding:"base64"})}).then(function(r){return{path:dir+"images/"+x.name,mode:"100644",type:"blob",sha:r.sha}})});
+  jobs.push(gh("POST","/git/blobs",{content:text,encoding:"utf-8"}).then(function(r){return{path:dir+"data.js",mode:"100644",type:"blob",sha:r.sha}}));
+  return Promise.all(jobs)})
+ .then(function(tree){return gh("POST","/git/trees",{base_tree:base,tree:tree})})
+ .then(function(t){
+  if(t.sha===base)return null;
+  var d=new Date(),z=function(n){return String(n).padStart(2,"0")};
+  return gh("POST","/git/commits",{message:"Update shop data "+d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+" "+z(d.getHours())+":"+z(d.getMinutes()),tree:t.sha,parents:[parent]}).then(function(c){return gh("PATCH","/git/refs/heads/"+brPath(),{sha:c.sha})}).then(function(){return true})})
+ .then(function(changed){
+  publishing=false;FILES={};dirty=false;
+  var t=new Date().toLocaleTimeString();
+  render();
+  say(changed?"✓ Publish แล้ว · "+t+" — รอ GitHub Pages อัปเดตประมาณ 1–2 นาที แล้วรีเฟรชหน้าเว็บ":"ไม่มีอะไรเปลี่ยนจากที่อยู่บน GitHub แล้ว · "+t)})
+ .catch(function(e){publishing=false;say("Publish ไม่สำเร็จ: "+ghErr(e),true)})}
+function ghCard(){
+ var c=card("Publish ขึ้น GitHub โดยตรง");
+ c.appendChild(el("p","hint","ตั้งค่าครั้งเดียว ระบบจะจำไว้ในเบราว์เซอร์เครื่องนี้ · กด Publish แล้วระบบ commit data.js และรูปใหม่ให้เอง (1 commit)"));
+ function f(label,k,type,ph,hint){var i=document.createElement("input");i.type=type;i.placeholder=ph||"";i.value=GH[k]||"";i.autocomplete="off";i.spellcheck=false;i.oninput=function(){GH[k]=i.value;ghSave()};return mk(label,i,hint)}
+ c.appendChild(f("Repository","repo","text","ชื่อบัญชี/ชื่อ-repo","เช่น vellichor-adopt/adopt-market"));
+ c.appendChild(f("Branch","branch","text","main","branch ที่ GitHub Pages ใช้ (ปกติคือ main)"));
+ c.appendChild(f("โฟลเดอร์ของเว็บใน repo (ไม่บังคับ)","dir","text","เว้นว่างถ้า data.js อยู่ราก repo","ถ้าเว็บอยู่ในโฟลเดอร์ เช่น docs ให้พิมพ์ docs"));
+ c.appendChild(f("Token","token","password","github_pat_…","เก็บในเบราว์เซอร์นี้เท่านั้น ใช้เฉพาะเครื่องของตัวเอง"));
+ var dt=document.createElement("details");dt.style.marginTop="10px";dt.appendChild(el("summary","hint","วิธีสร้าง token"));
+ var ol=el("ol","steps");["GitHub → รูปโปรไฟล์ → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token","Repository access เลือก Only select repositories แล้วเลือก repo ของร้าน","Permissions → Repository permissions → Contents ตั้งเป็น Read and write","ตั้งวันหมดอายุ (เช่น 90 วัน) แล้ว Generate แล้ววาง token ในช่องด้านบน"].forEach(function(x){ol.appendChild(el("li",null,x))});
+ dt.appendChild(ol);c.appendChild(dt);
+ var pl=plan(),bar=el("div");bar.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px";
+ var pb=el("button","btn pri",pl.length?"Publish ขึ้น GitHub (data.js + "+pl.length+" รูป)":"Publish ขึ้น GitHub"),tb=el("button","btn","ทดสอบการเชื่อมต่อ"),xb=el("button","btn dng","ลบ token ออกจากเบราว์เซอร์");
+ pb.type=tb.type=xb.type="button";pb.onclick=publish;tb.onclick=ghTest;
+ xb.onclick=function(){GH.token="";ghSave();render();say("ลบ token แล้ว")};
+ bar.appendChild(pb);bar.appendChild(tb);bar.appendChild(xb);c.appendChild(bar);
+ var lg=el("p","hint");lg.style.marginTop="10px";c.appendChild(lg);logEl=lg;
+ return c}
+
+/* ---------- shell ---------- */
+function render(){
+ var tb=$("#tabs");tb.textContent="";
+ TABS.forEach(function(t){var b=el("button","btn",t[1]);b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",String(tab===t[0]));b.onclick=function(){tab=t[0];refreshList=null;render()};tb.appendChild(b)});
+ var dl=$("#artistsDL");dl.textContent="";S.artists.forEach(function(a){var o=document.createElement("option");o.value=a.name;dl.appendChild(o)});
+ var app=$("#app");app.textContent="";
+ ({designs:viewDesigns,rules:viewRules,artists:viewArtists,site:viewSite,"export":viewExport})[tab](app);refreshExp()}
+
+/* ---------- import ---------- */
+function parseData(t){var m=String(t).replace(/^﻿/,"").trim().replace(/^(?:window\.SHOP|var\s+SHOP|let\s+SHOP|const\s+SHOP)\s*=\s*/,"").replace(/;\s*$/,"");return JSON.parse(m)}
+function importText(t,name){
+ var d;try{d=parseData(t)}catch(e){alert("อ่านไฟล์ไม่ได้: ไฟล์ต้องเป็น data.js ที่ Export จากเครื่องมือนี้ (หรือจากโหมดแก้ไขของ index.html)");return}
+ if(!d||!Array.isArray(d.items)){alert("ไม่พบรายการ items ในไฟล์นี้");return}
+ if(dirty&&!confirm("มีการแก้ไขที่ยังไม่ได้ Export — นำเข้าไฟล์ใหม่จะแทนที่ทั้งหมด ต้องการต่อไหม?"))return;
+ S=normalise(d);FILES={};selKey=null;fromDraft=false;dirty=true;persist();stat("นำเข้า "+(name||"data.js")+" แล้ว ("+S.items.length+" ชุด)",true);render()}
+$("#imp").onclick=function(){$("#impf").click()};
+$("#impf").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){importText(r.result,f.name)};r.readAsText(f);this.value=""};
+["dragover","dragenter"].forEach(function(ev){addEventListener(ev,function(e){if(e.dataTransfer&&Array.prototype.indexOf.call(e.dataTransfer.types||[],"Files")>=0){e.preventDefault();document.body.classList.add("drop")}})});
+["dragleave","drop"].forEach(function(ev){addEventListener(ev,function(e){if(ev==="dragleave"&&e.relatedTarget)return;document.body.classList.remove("drop")})});
+addEventListener("drop",function(e){var f=e.dataTransfer&&e.dataTransfer.files[0];if(!f||!/\.(js|json)$/i.test(f.name))return;e.preventDefault();var r=new FileReader();r.onload=function(){importText(r.result,f.name)};r.readAsText(f)});
+$("#exp").onclick=exportAll;
+$("#pub").onclick=publish;
+addEventListener("keydown",function(e){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();exportAll()}});
+
+S=loadInitial();
+stat(fromDraft?"โหลดร่างที่บันทึกไว้":(window.SHOP?"โหลดจาก data.js แล้ว · "+S.items.length+" ชุด":"ไม่พบ data.js ข้างไฟล์นี้ — เริ่มจากว่าง หรือกด “นำเข้า data.js”"),!window.SHOP&&!fromDraft);
+render();
+})();
+</script>
+</body>
+</html>
