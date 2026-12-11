@@ -207,6 +207,28 @@ window.SHOP = {
       "featured": false,
       "gallery": "https://x.com/Maridix3",
       "ab": ""
+    },
+    {
+      "status": "open",
+      "artist": "Renzero_621",
+      "owner": "",
+      "bid": "",
+      "bidder": "",
+      "sb": "",
+      "ab": "350",
+      "mi": "",
+      "rewards": "Included with every bid (SB+)\n\n• JPG / PNG\n\nBid $200+\n\n• PSD files\n\nBid $350\n\n• Commercial use allowed\n\n• Character sheet + Full accessories\n\n• Commission Half-Body",
+      "image": "images/ad-019.png",
+      "thumb": "images/ad-019-thumb.png",
+      "gallery": "https://x.com/Renzero_621",
+      "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-Auction-No.19-[OPEN]-1420359061",
+      "end": "",
+      "key": "imxj964ke",
+      "code": "AD-019",
+      "name": "Adoptable 019",
+      "order": 7,
+      "featured": false,
+      "fit": "contain"
     }
   ]
 };
