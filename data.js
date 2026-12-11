@@ -70,7 +70,8 @@ window.SHOP = {
       "order": 5,
       "featured": false,
       "thumb": "images/ad-017-thumb.png",
-      "gallery": "https://www.pixiv.net/en/users/51603931"
+      "gallery": "https://www.pixiv.net/en/users/51603931",
+      "ab": "140 USD"
     },
     {
       "key": "ad-006",
@@ -96,7 +97,8 @@ window.SHOP = {
       "order": 6,
       "featured": true,
       "thumb": "images/ad-018-thumb.png",
-      "gallery": "https://www.pixiv.net/en/users/51603931"
+      "gallery": "https://www.pixiv.net/en/users/51603931",
+      "ab": "300 USD"
     },
     {
       "key": "ad-004",
@@ -122,7 +124,8 @@ window.SHOP = {
       "order": 4,
       "featured": false,
       "thumb": "images/ad-016-thumb.png",
-      "gallery": "https://www.pixiv.net/en/users/51603931"
+      "gallery": "https://www.pixiv.net/en/users/51603931",
+      "ab": "120 USD"
     },
     {
       "key": "ad-003",
@@ -148,7 +151,8 @@ window.SHOP = {
       "order": 3,
       "featured": false,
       "thumb": "images/ad-015-thumb.png",
-      "gallery": "https://x.com/Maridix3"
+      "gallery": "https://x.com/Maridix3",
+      "ab": "1500 USD"
     },
     {
       "key": "ad-002",
@@ -174,7 +178,8 @@ window.SHOP = {
       "order": 2,
       "featured": false,
       "thumb": "images/ad-014-thumb.png",
-      "gallery": "https://www.pixiv.net/en/users/51603931"
+      "gallery": "https://www.pixiv.net/en/users/51603931",
+      "ab": "170 USD"
     },
     {
       "key": "ad-001",
@@ -200,7 +205,8 @@ window.SHOP = {
       "end": "",
       "order": 1,
       "featured": false,
-      "gallery": "https://x.com/Maridix3"
+      "gallery": "https://x.com/Maridix3",
+      "ab": ""
     }
   ]
 };

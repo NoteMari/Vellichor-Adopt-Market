@@ -233,13 +233,13 @@ function detail(it){
  add(it.status==="closed"||it.status==="sold"?"Final bid":"Current bid",it.bid);add(it.status==="closed"||it.status==="sold"?"Winning bidder":"Current bidder",it.bidder);i.appendChild(m);
  if(it.status==="auction"&&it.end)i.appendChild(countdown(it));
  var lk=el("div","links");ext(lk,"da",it.status==="open"||it.status==="auction"?"BID HERE":"View on DeviantArt",it.art);i.appendChild(lk);
- var buyable=it.status==="open"||it.status==="auction";if(buyable&&(it.sb||it.mi||terms.length))i.appendChild(auctionBox(it));
+ var buyable=it.status==="open"||it.status==="auction";if(buyable&&(it.sb||it.ab||it.mi||terms.length))i.appendChild(auctionBox(it));
  if(ADMIN)i.appendChild(editBtn(it));var body=el("div","body");body.appendChild(i);
  var buy=it.status==="open"||it.status==="auction";
  if(buy){var as=aside(it);if(as)i.appendChild(as)}
  d.appendChild(body);return d}
 function auctionBox(it){var s=sect("Auction details"),ul=el("ul","lst");s.className+=" auc";
- if(it.sb)ul.appendChild(el("li",null,"Starting bid: "+it.sb));if(it.mi)ul.appendChild(el("li",null,"Minimum increase: "+it.mi));
+ if(it.sb)ul.appendChild(el("li",null,"Starting bid: "+it.sb));if(it.ab)ul.appendChild(el("li",null,"Auto buy: "+it.ab));if(it.mi)ul.appendChild(el("li",null,"Minimum increase: "+it.mi));
  terms.forEach(function(x){ul.appendChild(el("li",null,x))});s.appendChild(ul);return s}
 function sect(t){var s=el("div","sec");s.appendChild(el("h4",null,t));return s}
 function parseRewards(s){var out=[],cur=null;String(s||"").split("\n").forEach(function(l){l=l.trim().replace(/^[\u2022\u00b7\u25aa\u2023]\s*/,"");if(!l)return;if(l.charAt(0)==="#"||/^(Bid\s*\$?\d[\d,]*\+?|Included with every bid.*)$/i.test(l)){cur={label:l.replace(/^#+\s*/,""),perks:[]};out.push(cur)}else{if(!cur){cur={label:"",perks:[]};out.push(cur)}cur.perks.push(l)}});return out}
@@ -325,14 +325,14 @@ function openForm(it){
  d.appendChild(fld("code","รหัส",it.code));d.appendChild(fld("name","ชื่อ",it.name));d.appendChild(fld("artist","ศิลปิน",it.artist));
  d.appendChild(sl("status","สถานะ",Object.keys(LABEL).map(function(k){return [k,LABEL[k]]}),it.status));
  d.appendChild(fld("owner","เจ้าของ (Owner) — แสดงเมื่อสถานะเป็น Sold",it.owner));
- d.appendChild(fld("bid","ยอด bid ปัจจุบัน (เช่น $120.00 USD)",it.bid));d.appendChild(fld("bidder","ชื่อผู้ bid ปัจจุบัน (Current bidder)",it.bidder));d.appendChild(fld("sb","Starting bid (SB) เช่น 100 USD",it.sb));d.appendChild(fld("mi","Minimum increase (MI) เช่น 5 USD",it.mi));d.appendChild(ta("rewards","Rewards — บรรทัดที่ขึ้นต้นด้วย # คือหัวข้อระดับ (เช่น # Bid $120+) บรรทัดอื่นคือของที่ได้ในระดับนั้น",it.rewards,9));d.appendChild(fld("thumb","รูปย่อหน้าแรกแนวตั้ง Portrait (เช่น images/ad-013-thumb.png) - เว้นว่าง = ใช้รูปหลักแนวนอน",it.thumb));d.appendChild(fld("gallery","Artist Gallery link (https://) - shown under Artist",it.gallery));d.appendChild(fld("art","ลิงก์ DeviantArt (https://)",it.art));d.appendChild(fld("end","เวลาสิ้นสุดประมูล (แสดงนับถอยหลังเฉพาะสถานะ On auction) — ใช้เวลาตามเครื่องคุณ",toLocal(it.end),"datetime-local"));
+ d.appendChild(fld("bid","ยอด bid ปัจจุบัน (เช่น $120.00 USD)",it.bid));d.appendChild(fld("bidder","ชื่อผู้ bid ปัจจุบัน (Current bidder)",it.bidder));d.appendChild(fld("sb","Starting bid (SB) เช่น 100 USD",it.sb));d.appendChild(fld("ab","Auto buy (AB) เช่น 500 USD — เว้นว่างถ้าไม่มี",it.ab));d.appendChild(fld("mi","Minimum increase (MI) เช่น 5 USD",it.mi));d.appendChild(ta("rewards","Rewards — บรรทัดที่ขึ้นต้นด้วย # คือหัวข้อระดับ (เช่น # Bid $120+) บรรทัดอื่นคือของที่ได้ในระดับนั้น",it.rewards,9));d.appendChild(fld("thumb","รูปย่อหน้าแรกแนวตั้ง Portrait (เช่น images/ad-013-thumb.png) - เว้นว่าง = ใช้รูปหลักแนวนอน",it.thumb));d.appendChild(fld("gallery","Artist Gallery link (https://) - shown under Artist",it.gallery));d.appendChild(fld("art","ลิงก์ DeviantArt (https://)",it.art));d.appendChild(fld("end","เวลาสิ้นสุดประมูล (แสดงนับถอยหลังเฉพาะสถานะ On auction) — ใช้เวลาตามเครื่องคุณ",toLocal(it.end),"datetime-local"));
  d.appendChild(fld("order","ลำดับ (เลขมากอยู่ก่อน)",it.order,"number"));
  var fl=el("label"),cb=document.createElement("input");cb.type="checkbox";cb.id="f_featured";cb.checked=!!it.featured;fl.appendChild(cb);fl.appendChild(document.createTextNode("ชุดที่แสดงใหญ่ตอนเปิดหน้าเว็บ"));d.appendChild(fl);
  var fr=el("div","frow");
  if(!isNew){var dl=el("button","danger","ลบ");dl.onclick=function(){if(!dl.dataset.s){dl.dataset.s=1;dl.textContent="กดอีกครั้งเพื่อยืนยัน";return}items=items.filter(function(x){return x.key!==it.key});sel=null;d.close();save()};fr.appendChild(dl)}
  var cn=el("button",null,"ยกเลิก");cn.onclick=function(){d.close()};
  var sv=el("button","primary","บันทึก");sv.onclick=function(){var v=function(i){return $("f_"+i).value.trim()};
-  var o={key:it.key,code:v("code"),name:v("name")||"Untitled",artist:v("artist"),owner:v("owner"),status:v("status"),bid:v("bid"),bidder:v("bidder"),sb:v("sb"),mi:v("mi"),rewards:v("rewards"),image:v("image"),image2:v("image2"),image3:v("image3"),title2:v("title2"),title3:v("title3"),fit:v("fit"),pos:v("pos"),thumb:v("thumb"),gallery:v("gallery"),art:v("art"),end:v("end")?new Date(v("end")).toISOString():"",order:Number(v("order"))||0,featured:$("f_featured").checked};
+  var o={key:it.key,code:v("code"),name:v("name")||"Untitled",artist:v("artist"),owner:v("owner"),status:v("status"),bid:v("bid"),bidder:v("bidder"),sb:v("sb"),ab:v("ab"),mi:v("mi"),rewards:v("rewards"),image:v("image"),image2:v("image2"),image3:v("image3"),title2:v("title2"),title3:v("title3"),fit:v("fit"),pos:v("pos"),thumb:v("thumb"),gallery:v("gallery"),art:v("art"),end:v("end")?new Date(v("end")).toISOString():"",order:Number(v("order"))||0,featured:$("f_featured").checked};
   if(o.gallery&&!https(o.gallery)){alert("Artist Gallery link must start with https://");return}
   if(o.art&&!https(o.art)){alert("ลิงก์ต้องขึ้นต้นด้วย https://");return}
   if(o.featured)items.forEach(function(x){x.featured=false});
