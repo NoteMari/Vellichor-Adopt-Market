@@ -199,7 +199,7 @@ function prepCut(file){return new Promise(function(ok,no){
   g.translate(w/2,h/2);
   g.font="700 100px Arial,sans-serif";var fs=Math.max(10,Math.floor(100*w*.8/g.measureText(WM).width));
   g.font="700 "+fs+"px Arial,sans-serif";g.textAlign="center";g.textBaseline="middle";g.lineWidth=1;g.strokeStyle="rgba(0,0,0,.6)";
-  var lw=Math.round(Math.min(w,h)*.24),lh=Math.round(lw*WMLOGO.naturalHeight/WMLOGO.naturalWidth),top=-(lh+4+fs*2)/2;
+  var lw=Math.round(Math.min(w,h)*.132),lh=Math.round(lw*WMLOGO.naturalHeight/WMLOGO.naturalWidth),top=-(lh+4+fs*2)/2;
   g.globalAlpha=.32;g.drawImage(WMLOGO,-lw/2,top,lw,lh);g.globalAlpha=1;
   g.strokeText(WM1,0,top+lh+4+fs/2);g.strokeText(WM2,0,top+lh+4+fs*1.5);
   c.toBlob(function(b){b?ok(new File([b],"cutout.png",{type:"image/png"})):no()},"image/png")};
