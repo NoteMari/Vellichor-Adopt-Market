@@ -84,6 +84,7 @@ pre.out,textarea.out{width:100%;height:340px;font:12.5px/1.45 ui-monospace,Menlo
 .drop{outline:3px dashed var(--accent);outline-offset:-10px}
 @media(max-width:900px){.dz{grid-template-columns:1fr}.listpane{position:static;max-height:420px}.g2,.g3,.ac{grid-template-columns:1fr}.brand small{display:none}}
 </style>
+<meta name="vellichor-admin" content="1">
 </head>
 <body>
 <div class="top">
@@ -94,6 +95,7 @@ pre.out,textarea.out{width:100%;height:340px;font:12.5px/1.45 ui-monospace,Menlo
   <button class="btn" id="imp" type="button">นำเข้า data.js</button>
   <input type="file" id="impf" accept=".js,.json,text/javascript,application/json" hidden>
   <button class="btn" id="exp" type="button">Export data.js</button>
+  <button class="btn" id="bidf" type="button">ดึงยอด bid จาก DA</button>
   <button class="btn pri" id="pub" type="button">Publish ขึ้น GitHub</button>
  </div>
  <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -122,7 +124,7 @@ function normalise(d){
  d=d||{};var s={title:d.title||"Vellichor Adopt Market",tagline:d.tagline||"",terms:Array.isArray(d.terms)?d.terms.slice():[],rules:Array.isArray(d.rules)?d.rules.slice():[],items:Array.isArray(d.items)?d.items:[],artists:null};
  var seen={};
  s.items.forEach(function(it,i){
-  ["code","name","artist","owner","bid","bidder","sb","ab","mi","rewards","image","thumb","cutout","gallery","art","end"].forEach(function(k){if(it[k]==null)it[k]=""});
+  ["code","name","artist","owner","bid","bidder","bidderImg","bidTop","sb","ab","mi","rewards","image","thumb","cutout","gallery","art","end"].forEach(function(k){if(it[k]==null)it[k]=""});
   if(!it.status||!STATUS.some(function(x){return x[0]===it.status}))it.status="open";
   it.order=Number(it.order)||0;it.featured=!!it.featured;
   if(!it.key||seen[it.key])it.key="i"+Date.now().toString(36)+i;
@@ -280,6 +282,7 @@ function viewDesigns(app){
   g2.appendChild(mk("Minimum increase (MI)",txt(it,"mi",{ph:"5 USD"})));
   g2.appendChild(mk("ยอด bid ปัจจุบัน / ยอดสุดท้าย",txt(it,"bid",{ph:"$120.00 USD"})));
   g2.appendChild(mk("ผู้ bid ปัจจุบัน / ผู้ชนะ",txt(it,"bidder")));
+   g2.appendChild(mk("รูปโปรไฟล์ผู้ bid (URL https://)",txt(it,"bidderImg",{ph:"ดึงอัตโนมัติจาก DA หรือวางลิงก์เอง"}),"ใช้ปุ่มดึงยอด bid ได้เลย เว้นว่าง = แสดงตัวอักษรแรกของชื่อแทน"));
   g2.appendChild(mk("เจ้าของ (Owner)",txt(it,"owner"),"แสดงเมื่อสถานะ Sold"));
   var en=document.createElement("input");en.type="datetime-local";en.value=toLocal(it.end);en.oninput=function(){var d=en.value?new Date(en.value):null;it.end=d&&!isNaN(d)?d.toISOString():"";changed()};
   g2.appendChild(mk("เวลาสิ้นสุดประมูล",en,"ใช้เวลาตามเครื่องคุณ · แสดงนับถอยหลังเมื่อสถานะ On auction"));
@@ -506,6 +509,203 @@ addEventListener("drop",function(e){var f=e.dataTransfer&&e.dataTransfer.files[0
 $("#exp").onclick=exportAll;
 $("#pub").onclick=publish;
 addEventListener("keydown",function(e){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();exportAll()}});
+
+/*BIDLOGIC-START*/
+var BidLogic=(function(){
+ var MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+ var NUM="\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d{1,6}(?:\\.\\d{1,2})?";
+ var BID=new RegExp("^(?:(?:i(?:'ll|\\s+will)?\\s+)?bid(?:ding)?(?:\\s+(?:at|for))?\\s*[:\\-]?\\s*)?(?:\\$|usd\\s*)?\\s*("+NUM+")\\s*(?:\\$|usd|dollars?)?[^\\p{L}\\p{N}]*$","iu");
+ function lc(s){return String(s||"").toLowerCase()}
+ function num(s){var m=String(s==null?"":s).replace(/,/g,"").match(/\d+(?:\.\d+)?/);return m?parseFloat(m[0]):NaN}
+ function classify(text){
+  var t=String(text||"").replace(/[\u2018\u2019]/g,"'").replace(/https?:\/\/\S+/g," ").replace(/@[\w-]+/g," ").replace(/\s+/g," ").trim();
+  var m=t.match(BID);
+  if(m)return{kind:"bid",v:num(m[1])};
+  return /\d/.test(t)?{kind:"maybe"}:{kind:"chat"}}
+ function parseClose(text){
+  var t=String(text||""),m,d,mo,y,h,mi,ap;
+  m=t.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})\s*(?:at|@|,)?\s*(\d{1,2})[:.](\d{2})\s*(AM|PM)?/i);
+  if(m){d=+m[1];mo=MON[m[2].slice(0,3).toLowerCase()];y=+m[3];h=+m[4];mi=+m[5];ap=m[6]}
+  else{m=t.match(/([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\s*(?:at|@|,)?\s*(\d{1,2})[:.](\d{2})\s*(AM|PM)?/i);
+   if(!m)return null;mo=MON[m[1].slice(0,3).toLowerCase()];d=+m[2];y=+m[3];h=+m[4];mi=+m[5];ap=m[6]}
+  if(mo==null||h>23||mi>59)return null;
+  if(ap){ap=ap.toUpperCase();if(ap==="PM"&&h<12)h+=12;if(ap==="AM"&&h===12)h=0}
+  var tz=7,z=t.match(/(?:GMT|UTC)\s*([+-])\s*(\d{1,2})(?::?(\d{2}))?/i);
+  if(z)tz=(z[1]==="-"?-1:1)*(+z[2]+(z[3]?+z[3]/60:0));
+  return new Date(Date.UTC(y,mo,d,h,mi)-tz*3600000).toISOString()}
+ function fmtMoney(v,sb){var m=String(sb||"").match(/[A-Za-z]{3}/),cur=m?m[0].toUpperCase():"USD";return cur==="USD"?"$"+v.toFixed(2)+" USD":v.toFixed(2)+" "+cur}
+ function cut(s,n){s=String(s||"").replace(/\s+/g," ").trim();return s.length>n?s.slice(0,n)+"…":s}
+ function analyse(it,cm,o){
+  o=o||{};var owners=(o.owners||[]).map(lc),notes=[],hours=o.hours>0?+o.hours:48,k,base=-1;
+  function isBH(c){return /bid\s*here/i.test(c.text||"")&&(typeof c.indent!=="number"||c.indent===0)}
+  for(k=0;k<cm.length;k++)if(isBH(cm[k])&&owners.indexOf(lc(cm[k].user))>=0){base=k;break}
+  if(base<0)for(k=0;k<cm.length;k++)if(isBH(cm[k])){base=k;notes.push("คอมเมนต์ BID HERE ไม่ได้มาจากเจ้าของที่ตั้งไว้ ("+owners.join(", ")+") ตรวจว่าถูกอัน");break}
+  if(base<0)return{found:false,notes:notes};
+  owners.push(lc(cm[base].user));
+  var bi=cm[base].indent,sub=[];
+  for(k=base+1;k<cm.length;k++){if(typeof bi==="number"&&typeof cm[k].indent==="number"&&cm[k].indent<=bi)break;sub.push({c:cm[k],i:k})}
+  sub.sort(function(a,b){var ta=Date.parse(a.c.iso),tb=Date.parse(b.c.iso);return(isNaN(ta)||isNaN(tb)||ta===tb)?a.i-b.i:ta-tb});
+  var sb=num(it.sb),mi=num(it.mi),ab=num(it.ab);
+  var best=null,bids=[],winner=null,endMs=null,endExact=false,rej=[],maybe=[];
+  sub.forEach(function(w){
+   var c=w.c,t=Date.parse(c.iso),txt=c.text||"";
+   if(owners.indexOf(lc(c.user))>=0){
+    var wm=txt.match(/^\s*winner\b\W*@?\s*([A-Za-z0-9_-]{2,})/i);
+    if(wm)winner={user:wm[1]};
+    if(/will\s+(?:close|end)|clos(?:e|es|ing)\s+on|ends?\s+on/i.test(txt)){var e=parseClose(txt);if(e){endMs=Date.parse(e);endExact=true}}
+    return}
+   var kd=classify(txt);
+   if(kd.kind==="bid"){
+    var v=kd.v,min=best?best.v+(isNaN(mi)?0.01:mi):(isNaN(sb)?0:sb);
+    if(v+1e-9<min){rej.push(v+" โดย "+c.user+" ต่ำกว่าขั้นต่ำ "+min);return}
+    if(endExact&&endMs!=null&&!isNaN(t)&&t>endMs+60000){rej.push(v+" โดย "+c.user+" โพสต์หลังเวลาปิด");return}
+    best={v:v,user:c.user,t:t,avatar:c.avatar||""};bids.push(best);
+    if(!isNaN(t)){
+     if(endMs==null){endMs=t+hours*3600000;endExact=false}
+     else if(t>=endMs-3600000&&t<=endMs){endMs+=3600000;endExact=false}}
+    if(!isNaN(ab)&&v>=ab)notes.push("ยอด "+v+" ถึง Auto buy — รอเจ้าของประกาศ Winner");
+   }else if(kd.kind==="maybe"&&(!best||isNaN(t)||t>=best.t)){maybe.push("“"+cut(txt,60)+"” โดย "+c.user)}
+  });
+  var res={found:true,count:sub.length,end:endMs!=null?new Date(endMs).toISOString():null,endEst:endMs!=null&&!endExact};
+   var tm={};bids.forEach(function(b){var k=lc(b.user);tm[k]={v:b.v,user:b.user,avatar:b.avatar||(tm[k]&&tm[k].avatar)||""}});
+   res.top=Object.keys(tm).map(function(k){return tm[k]}).sort(function(a,b){return b.v-a.v}).slice(0,5);
+  if(winner){
+   var wl=lc(winner.user),wb=null;bids.forEach(function(b){if(lc(b.user)===wl)wb=b});
+   res.status="closed";res.bidder=wb?wb.user:winner.user;res.bid=wb?wb.v:null;res.avatar=wb?wb.avatar:"";
+   if(!wb)notes.push("ประกาศ Winner @"+winner.user+" แต่ไม่พบ bid ที่ผ่านเงื่อนไขของคนนี้ในเธรด");
+   else if(best&&best!==wb)notes.push("ผู้ชนะไม่ใช่ผู้ bid สูงสุดที่อ่านได้ ("+best.user+" "+best.v+") ตรวจเอง")}
+  else if(best){res.status=it.status==="open"?"auction":it.status;res.bidder=best.user;res.bid=best.v;res.avatar=best.avatar||""}
+  else{res.bid=null}
+  if(!winner&&endMs!=null&&o.now>endMs&&best)notes.push("เลยเวลาปิด"+(res.endEst?" (ประมาณการ)":"")+"แล้วแต่ยังไม่มีประกาศ Winner");
+  rej.slice(0,3).forEach(function(r){notes.push("ข้าม bid "+r)});
+  maybe.slice(0,3).forEach(function(r){notes.push("อ่านเป็น bid ไม่ได้ แต่มีตัวเลข: "+r)});
+  res.notes=notes;return res}
+ function decide(it,a,locked){
+  var notes=(a.notes||[]).slice();
+  if(!a.found)return{set:{},notes:notes,sum:"ไม่พบคอมเมนต์ BID HERE"};
+  if(a.bid==null&&!a.status)return{set:{},notes:notes,sum:"ยังไม่มี bid ในเธรด"};
+  if(it.status==="sold"){
+   if(a.status!=="closed"||!a.bidder)return{set:{},notes:notes,sum:"Sold: ยังไม่พบประกาศ Winner ในเธรด — ไม่แตะข้อมูล"};
+   var ws={},wn=String(a.bidder).replace(/^@/,"");
+   if(lc(String(it.owner||"").replace(/^@/,""))!==lc(wn))ws.owner=wn;
+   if(lc(String(it.bidder||"").replace(/^@/,""))!==lc(wn))ws.bidder=wn;
+   var wav=/^https:\/\//.test(a.avatar||"")?a.avatar:"";
+   if(wav&&wav!==it.bidderImg)ws.bidderImg=wav;
+   if(a.top&&a.top.length){var wt=JSON.stringify(a.top.map(function(x){return{user:x.user,avatar:/^https:\/\//.test(x.avatar||"")?x.avatar:"",bid:fmtMoney(x.v,it.sb)}}));if(wt!==String(it.bidTop||""))ws.bidTop=wt}
+   var wk=Object.keys(ws);
+   if(locked&&wk.length){notes.push("ล็อกอยู่ ไม่เขียนทับ (Winner ที่พบ: "+wn+")");return{set:{},notes:notes,sum:"Sold: ล็อกอยู่ ไม่อัปเดต"}}
+   return{set:ws,notes:notes,sum:wk.length?"Sold: อัปเดตผู้ชนะ → "+wn+" ("+wk.join(", ")+")":"Sold: ชื่อตรงกับ Winner อยู่แล้ว ("+wn+")"}}
+  var want={};
+  if(a.bid!=null){want.bid=fmtMoney(a.bid,it.sb);want.bidder=a.bidder}else if(a.bidder)want.bidder=a.bidder;
+  if(a.bid!=null&&a.top&&a.top.length)want.bidTop=JSON.stringify(a.top.map(function(x){return{user:x.user,avatar:/^https:\/\//.test(x.avatar||"")?x.avatar:"",bid:fmtMoney(x.v,it.sb)}}));
+  if(want.bidder){var av=/^https:\/\//.test(a.avatar||"")?a.avatar:"";if(av||lc(want.bidder)!==lc(it.bidder))want.bidderImg=av}
+  if(a.status&&a.status!==it.status)want.status=a.status;
+  if(a.end&&(a.bid!=null||a.status==="closed")){var cur=Date.parse(it.end);if(isNaN(cur)||Math.abs(cur-Date.parse(a.end))>60000)want.end=a.end}
+  var cb=num(it.bid);
+  if(a.bid!=null&&!isNaN(cb)&&a.bid+1e-9<cb){notes.push("ยอดที่อ่านได้ ("+fmtMoney(a.bid,it.sb)+") ต่ำกว่ายอดบนเว็บ ("+it.bid+") ไม่เขียนทับ ตรวจเอง");delete want.bid;delete want.bidder;delete want.bidderImg;delete want.bidTop}
+  Object.keys(want).forEach(function(f){if(String(it[f]||"")===String(want[f]))delete want[f]});
+  if(locked&&Object.keys(want).length){notes.push("ล็อกอยู่ ไม่เขียนทับ");want={}}
+  var keys=Object.keys(want);
+  return{set:want,notes:notes,sum:keys.length?"อัปเดต: "+keys.map(function(f){return f+" → "+(f==="end"?a.end:f==="bidTop"?"ผู้ bid สูงสุด "+a.top.length+" อันดับ":f==="bidderImg"?"รูปโปรไฟล์":want[f])}).join(" · "):"ไม่เปลี่ยนแปลง",est:a.endEst}}
+ return{analyse:analyse,decide:decide,classify:classify,parseClose:parseClose,fmtMoney:fmtMoney,num:num}
+})();
+/*BIDLOGIC-END*/
+
+/* ---------- DA bid fetcher UI (needs the "Vellichor Bid Fetcher" Chrome extension) ---------- */
+var BKEY="vellichor-bidfetch";
+var BF=(function(){var d={owners:"Vellichor-Adopt",hours:48,auto:true,locks:{},last:null};try{var o=JSON.parse(localStorage.getItem(BKEY)||"{}");Object.keys(d).forEach(function(k){if(o[k]!=null)d[k]=o[k]})}catch(e){}return d})();
+function bfSave(){try{localStorage.setItem(BKEY,JSON.stringify(BF))}catch(e){}}
+var bfRun=null,bfBox=null,bfMsgEl=null,bfListEl=null,bfStopB=null,bfUndoB=null,bfRows={};
+function bfPost(m){m.vlc=1;m.dir="toExt";window.postMessage(m,"*")}
+function bfPing(){return new Promise(function(res){var done=false;function h(e){var d=e.data;if(e.source===window&&d&&d.vlc===1&&d.dir==="toPage"&&d.type==="PONG"){done=true;window.removeEventListener("message",h);res(d)}}window.addEventListener("message",h);bfPost({type:"PING"});setTimeout(function(){if(!done){window.removeEventListener("message",h);res(null)}},800)})}
+function bfItem(key){for(var i=0;i<S.items.length;i++)if(S.items[i].key===key)return S.items[i];return null}
+function bfMsg(t,warn){if(bfMsgEl){bfMsgEl.textContent=t;bfMsgEl.style.color=warn?"var(--danger,#b00)":"";bfMsgEl.style.fontWeight=warn?"700":""}}
+function bfDate(iso){var d=new Date(iso);return isNaN(d)?"":d.toLocaleString("en-GB",{timeZone:"Asia/Bangkok",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false})+" (GMT+7)"}
+function bfRow(it){
+ var r=el("div");r.style.cssText="border-top:1px solid rgba(128,128,128,.3);padding:8px 0";
+ var top=el("div");top.style.cssText="display:flex;gap:8px;align-items:center";
+ var nm=el("b","",(it.code||"")+" "+(it.name||""));nm.style.flex="1";
+ var lab=el("label","","ล็อก");lab.title="ล็อกแล้วจะไม่ถูกดึงทับ";lab.style.cssText="font-size:12px;display:flex;gap:4px;align-items:center;cursor:pointer";
+ var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!BF.locks[it.key];cb.onchange=function(){if(cb.checked)BF.locks[it.key]=1;else delete BF.locks[it.key];bfSave()};lab.insertBefore(cb,lab.firstChild);
+ top.appendChild(nm);top.appendChild(lab);r.appendChild(top);
+ var s=el("div","hint","");var n=el("div");n.style.cssText="font-size:12px;color:var(--danger,#b00);margin-top:2px;white-space:pre-line";
+ r.appendChild(s);r.appendChild(n);bfListEl.appendChild(r);bfRows[it.key]={s:s,n:n};return bfRows[it.key]}
+function bfRowSet(key,text,notes){var r=bfRows[key];if(!r)return;r.s.textContent=text;r.n.textContent=notes&&notes.length?"⚠ "+notes.join("\n⚠ "):""}
+function bfShow(){
+ if(!bfBox||!bfBox.isConnected){
+  var ov=el("div");ov.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:50;overflow:auto;padding:4vh 12px";
+  var bx=el("div");bx.style.cssText="background:Canvas;color:CanvasText;border-radius:12px;max-width:780px;margin:0 auto;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)";
+  var hd=el("div");hd.style.cssText="display:flex;align-items:center;gap:8px";
+  var h=el("b","","ดึงยอด bid จาก DeviantArt");h.style.fontSize="16px";var sp=el("span");sp.style.flex="1";
+  var x=el("button","btn","ปิด");x.type="button";x.onclick=function(){ov.style.display="none"};
+  hd.appendChild(h);hd.appendChild(sp);hd.appendChild(x);bx.appendChild(hd);
+  bfMsgEl=el("p","hint","");bfMsgEl.style.margin="10px 0";bx.appendChild(bfMsgEl);
+  bfListEl=el("div");bx.appendChild(bfListEl);
+  var bar=el("div");bar.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px";
+  bfStopB=el("button","btn dng","หยุด");bfStopB.type="button";bfStopB.onclick=function(){if(bfRun&&!bfRun.done)bfPost({type:"CANCEL"})};
+  var again=el("button","btn pri","ดึงอีกครั้ง");again.type="button";again.onclick=bfStart;
+  bfUndoB=el("button","btn","ย้อนกลับรอบล่าสุด");bfUndoB.type="button";bfUndoB.onclick=bfUndo;
+  bar.appendChild(again);bar.appendChild(bfStopB);bar.appendChild(bfUndoB);bx.appendChild(bar);
+  var dt=document.createElement("details");dt.style.marginTop="12px";dt.appendChild(el("summary","hint","ตั้งค่า"));
+  function fld(label,input){var w=el("label");w.style.cssText="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px";w.appendChild(el("span","",label));w.appendChild(input);return w}
+  var io=document.createElement("input");io.type="text";io.value=BF.owners;io.style.flex="1";io.oninput=function(){BF.owners=io.value;bfSave()};
+  var ih=document.createElement("input");ih.type="number";ih.min="1";ih.value=BF.hours;ih.style.width="70px";ih.oninput=function(){BF.hours=+ih.value||48;bfSave()};
+  var ia=document.createElement("input");ia.type="checkbox";ia.checked=!!BF.auto;ia.onchange=function(){BF.auto=ia.checked;bfSave()};
+  dt.appendChild(fld("ชื่อเจ้าของเพจ (คั่นด้วยคอมมา) — ข้อความของคนเหล่านี้จะไม่ถูกนับเป็น bid",io));
+  dt.appendChild(fld("ระยะประมูลเมื่อเจ้าของยังไม่ประกาศเวลาปิด (ชม. นับจาก bid แรก)",ih));
+  dt.appendChild(fld("Publish ขึ้น GitHub ทันทีหลังดึงเสร็จ",ia));
+  bx.appendChild(dt);ov.appendChild(bx);document.body.appendChild(ov);bfBox=ov}
+ bfBox.style.display="block";bfUndoB.disabled=!(BF.last&&BF.last.changes&&BF.last.changes.length)}
+function bfStart(){
+ if(bfRun&&!bfRun.done){bfShow();return}
+ bfShow();bfListEl.textContent="";bfRows={};
+ var items=S.items.filter(function(it){return(it.status==="open"||it.status==="auction"||(it.status==="sold"&&!String(it.owner||"").trim()))&&/^https:\/\/(www\.)?deviantart\.com\//i.test(String(it.art||"").trim())});
+ if(!items.length){bfMsg("ไม่มีชุดที่ต้องดึง (Open / On auction / Sold ที่ยังไม่มีเจ้าของ) ที่มีลิงก์ DeviantArt",true);return}
+ bfMsg("กำลังตรวจ extension…");
+ bfPing().then(function(p){
+  if(!p){bfMsg("ไม่พบ extension “Vellichor Bid Fetcher” — ยังไม่ได้ติดตั้ง หรือหน้านี้เปิดจากไฟล์ในเครื่อง (file://) ซึ่งต้องเปิด “Allow access to file URLs” ใน chrome://extensions → Details ของ extension แล้วรีเฟรชหน้านี้",true);return}
+  var list=[];
+  items.forEach(function(it){var row=bfRow(it);if(BF.locks[it.key]){row.s.textContent="ล็อกอยู่ — ข้าม";return}list.push({key:it.key,code:it.code,url:String(it.art).trim()})});
+  if(!list.length){bfMsg("ทุกชุดถูกล็อกอยู่");return}
+  bfRun={list:list,got:{},done:false};bfMsg("เริ่มดึง "+list.length+" ชุด…");bfStopB.disabled=false;
+  bfPost({type:"FETCH",items:list})})}
+window.addEventListener("message",function(e){
+ var d=e.data;if(e.source!==window||!d||d.vlc!==1||d.dir!=="toPage"||!bfRun||bfRun.done)return;
+ if(d.type==="PROGRESS"){bfMsg("กำลังอ่าน "+d.i+"/"+d.n+" · "+(d.code||""));bfRowSet(d.key,"กำลังอ่านคอมเมนต์…")}
+ else if(d.type==="ITEM"){bfRun.got[d.key]=d;bfRowSet(d.key,d.ok&&d.comments.length?"อ่านได้ "+d.comments.length+" คอมเมนต์":"อ่านไม่สำเร็จ"+(d.error?": "+d.error:""))}
+ else if(d.type==="DONE")bfFinish();
+ else if(d.type==="CANCELLED"){bfRun.done=true;bfMsg("หยุดแล้ว — ยังไม่ได้อัปเดตอะไร",true)}
+ else if(d.type==="DISCONNECT"){bfRun.done=true;bfMsg("การเชื่อมต่อกับ extension ขาด (อาจเพิ่งอัปเดต extension) — รีเฟรชหน้านี้แล้วลองใหม่",true)}});
+function bfFinish(){
+ bfRun.done=true;
+ var owners=String(BF.owners||"").split(/[,\s]+/).filter(Boolean),changes=[],fail=0,skipped=0,review=0;
+ bfRun.list.forEach(function(x){
+  var it=bfItem(x.key),g=bfRun.got[x.key];if(!it)return;
+  if(!g||!g.ok||!g.comments.length){fail++;bfRowSet(x.key,"อ่านคอมเมนต์ไม่สำเร็จ"+(g&&g.error?": "+g.error:"")+" — ไม่แตะข้อมูลเดิม");return}
+  var notes=[],idn=(x.url.match(/-(\d+)\/?(?:[?#].*)?$/)||[])[1];
+  if(idn&&g.comments.every(function(c){return c.itemid&&c.itemid!==idn})){fail++;bfRowSet(x.key,"คอมเมนต์ที่อ่านได้ไม่ตรงกับงานนี้ — ข้าม");return}
+  var a=BidLogic.analyse(it,g.comments,{owners:owners,hours:BF.hours,now:Date.now()}),d=BidLogic.decide(it,a,!!BF.locks[it.key]),keys=Object.keys(d.set);
+  notes=d.notes.slice();if(keys.length&&d.est&&d.set.end)notes.push("เวลาปิดเป็นประมาณการ (เจ้าของยังไม่ประกาศ)");
+  if(notes.length)review++;
+  if(keys.length){var prev={};keys.forEach(function(k){prev[k]=it[k]});keys.forEach(function(k){it[k]=d.set[k]});changes.push({key:it.key,code:it.code,prev:prev})}
+  var cur=a.found&&a.bid!=null?it.bid+" · "+it.bidder:"";
+  bfRowSet(x.key,d.sum+(cur&&!keys.length?" ("+cur+")":"")+(a.end&&a.found?" · ปิด "+bfDate(a.end):""),notes)});
+ var sum=changes.length+" ชุดมีการเปลี่ยนแปลง"+(fail?" · อ่านไม่สำเร็จ "+fail:"")+(review?" · มี "+review+" ชุดที่ควรตรวจ":"");
+ if(!changes.length){bfMsg("เสร็จแล้ว — "+sum,fail>0);return}
+ BF.last={ts:Date.now(),changes:changes};bfSave();bfUndoB.disabled=false;changed();render();
+ if(!BF.auto){bfMsg("เสร็จแล้ว — "+sum+" · อัปเดตในร่างแล้ว ยังไม่ได้ Publish");return}
+ bfPublish(sum)}
+function bfPublish(sum){
+ if(!ghReady()){bfMsg((sum?sum+" · ":"")+"อัปเดตในร่างแล้ว แต่ยังไม่ได้ตั้งค่า GitHub — ไปแท็บ “ตรวจ & Publish” ตั้งค่า แล้วกด Publish เอง",true);return}
+ bfMsg((sum?sum+" · ":"")+"กำลัง Publish ขึ้น GitHub…");publish();
+ var n=0,t=setInterval(function(){n++;if(!publishing||n>240){clearInterval(t);var s=$("#st").textContent;bfMsg((sum?sum+" · ":"")+s,/ไม่สำเร็จ|ตั้งค่า GitHub/.test(s))}},500)}
+function bfUndo(){
+ var L=BF.last;if(!L||!L.changes||!L.changes.length)return;
+ if(!confirm("ย้อนค่าที่ดึงมารอบล่าสุด ("+L.changes.length+" ชุด) กลับเป็นค่าเดิม"+(BF.auto?" แล้ว Publish ทันที":"")+" ?"))return;
+ L.changes.forEach(function(c){var it=bfItem(c.key);if(!it)return;Object.keys(c.prev).forEach(function(k){it[k]=c.prev[k]});if(bfRows[c.key])bfRowSet(c.key,"ย้อนกลับแล้ว")});
+ BF.last=null;bfSave();bfUndoB.disabled=true;changed();render();
+ if(BF.auto)bfPublish("ย้อนกลับแล้ว");else bfMsg("ย้อนกลับในร่างแล้ว ยังไม่ได้ Publish")}
+$("#bidf").onclick=bfStart;
 
 S=loadInitial();
 stat(fromDraft?"โหลดร่างที่บันทึกไว้":(window.SHOP?"โหลดจาก data.js แล้ว · "+S.items.length+" ชุด":"ไม่พบ data.js ข้างไฟล์นี้ — เริ่มจากว่าง หรือกด “นำเข้า data.js”"),!window.SHOP&&!fromDraft);
