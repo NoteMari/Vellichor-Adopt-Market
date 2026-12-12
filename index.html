@@ -182,6 +182,10 @@ footer{border-top:0;color:var(--mute)}
 .adm{background:var(--card)}
 dialog{border-radius:22px}
 @media(min-width:1001px) and (min-height:560px){header{padding-top:14px}h1{font-size:38px}.bar{margin:10px 0 14px}.content{margin-bottom:16px}}
+.gallery .item .stage.port.pop{transform-origin:50% 100%;transition:transform .28s cubic-bezier(.22,1,.36,1),box-shadow .28s ease}
+.gallery .item.popping .stage.port.pop{transform:perspective(700px) rotateX(52deg) scale(1.18,1);box-shadow:0 14px 26px rgba(0,0,0,.28)}
+.cut{position:fixed;z-index:50;pointer-events:none;transform-origin:50% 100%;opacity:0;transform:translateY(24px) scale(.62);transition:opacity .28s ease-out,transform .32s cubic-bezier(.22,1,.36,1);will-change:transform,opacity;filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 16px #fff) drop-shadow(0 8px 12px rgba(40,25,90,.25))}
+.cut.on{opacity:1;transform:none}
 </style>
 </head>
 <body>
@@ -210,7 +214,7 @@ var LABEL={open:"Open",auction:"On auction",closed:"Closed",sold:"Sold"},filter=
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 function https(u){return /^https:\/\//.test(u||"")}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({items:items,terms:terms,rules:rules,artists:artists}))}catch(e){}render()}
-function stage(it){var s=el("div","stage");if(it.image){var i=document.createElement("img");i.src=it.image;i.alt=it.name;i.style.objectFit=it.fit||"cover";i.style.objectPosition=it.pos||"50% 50%";var ld=el("span","ld"),rg=el("span","ring");ld.appendChild(rg);ld.setAttribute("aria-hidden","true");s.classList.add("loading");s.setAttribute("aria-busy","true");var clr=function(){s.classList.remove("loading");s.removeAttribute("aria-busy");if(ld.parentNode)ld.remove()};var fin=function(){if(!ld.parentNode||!ld.isConnected||!rg.style){clr();return}var cp=getComputedStyle(rg).getPropertyValue("--p");rg.style.animation="none";rg.style.setProperty("--p",cp||"90");void rg.offsetWidth;rg.style.transition="--p .25s ease-out";rg.style.setProperty("--p","100");setTimeout(clr,280)};i.onload=fin;i.onerror=function(){clr();s.textContent="";s.appendChild(el("span","ph","Image not found"))};s.appendChild(ld);s.appendChild(i);if(i.complete&&i.naturalWidth)clr()}else s.appendChild(el("span","ph","No image yet"));return s}
+function stage(it){var s=el("div","stage");if(it.image){var i=document.createElement("img");i.src=it.image;i.alt=it.name;i.style.objectFit=it.fit||"contain";i.style.objectPosition=it.pos||"50% 50%";var ld=el("span","ld"),rg=el("span","ring");ld.appendChild(rg);ld.setAttribute("aria-hidden","true");s.classList.add("loading");s.setAttribute("aria-busy","true");var clr=function(){s.classList.remove("loading");s.removeAttribute("aria-busy");if(ld.parentNode)ld.remove()};var fin=function(){if(!ld.parentNode||!ld.isConnected||!rg.style){clr();return}var cp=getComputedStyle(rg).getPropertyValue("--p");rg.style.animation="none";rg.style.setProperty("--p",cp||"90");void rg.offsetWidth;rg.style.transition="--p .25s ease-out";rg.style.setProperty("--p","100");setTimeout(clr,280)};i.onload=fin;i.onerror=function(){clr();s.textContent="";s.appendChild(el("span","ph","Image not found"))};s.appendChild(ld);s.appendChild(i);if(i.complete&&i.naturalWidth)clr()}else s.appendChild(el("span","ph","No image yet"));return s}
 function closeLb(d){if(!d.open||d.closing)return;d.closing=true;var i=d.querySelector("img"),done=function(){d.closing=false;d.close()};
  if(matchMedia("(prefers-reduced-motion:reduce)").matches||!i.animate){done();return}
  d.classList.add("out");i.animate([{transform:"none",opacity:1},{transform:"scale(.9)",opacity:0}],{duration:180,easing:"ease-in"}).onfinish=done}
@@ -298,8 +302,9 @@ function render(){fillArtists();clearInterval(tick);
   if(it.status==="sold")c.classList.add("sold");
   if(!cur){var st0=stage({image:it.thumb||it.image,name:it.name,fit:"contain",pos:"50% 50%"});st0.classList.add("port");
    c.appendChild(st0);
-   c.onpointermove=function(e){var r=st0.getBoundingClientRect(),x=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y=Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));st0.style.setProperty("--rx",((x-.5)*14).toFixed(2)+"deg");st0.style.setProperty("--ry",((.5-y)*14).toFixed(2)+"deg")};
-   c.onpointerleave=function(){["--rx","--ry"].forEach(function(k){st0.style.removeProperty(k)})};
+   if(it.cutout){st0.classList.add("pop");c.onpointerenter=function(e){if(e.pointerType!=="touch")popUp(c,st0,it.cutout)};c.onpointerleave=popOff}
+   else{c.onpointermove=function(e){var r=st0.getBoundingClientRect(),x=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y=Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));st0.style.setProperty("--rx",((x-.5)*14).toFixed(2)+"deg");st0.style.setProperty("--ry",((.5-y)*14).toFixed(2)+"deg")};
+   c.onpointerleave=function(){["--rx","--ry"].forEach(function(k){st0.style.removeProperty(k)})}}
    var hd=el("div","hd");hd.appendChild(el("h3",null,it.name));hd.appendChild(pill(it));tx.appendChild(hd);var done=it.status==="closed"||it.status==="sold",pr=done&&it.bid?it.bid:it.sb,rw=el("div","row");rw.appendChild(el("span",null,it.artist||""));if(pr)rw.appendChild(el("b",null,(done&&it.bid?"Final ":"")+pr));tx.appendChild(rw)}
   else{c.appendChild(stage(it));tx.appendChild(el("h3",null,it.name));if(it.artist)tx.appendChild(el("div","row","Artist : "+it.artist));if(it.sb)tx.appendChild(el("div","row","Start bid: "+it.sb));tx.appendChild(pill(it))}
   if(ADMIN)tx.appendChild(editBtn(it,true));c.appendChild(tx);
@@ -310,6 +315,19 @@ function fadeGo(k,cb){var m=$("main");cb=cb||function(){};if(m.classList.contain
 function go(k){sel=k;try{history.pushState(null,"",k?"#"+k:location.pathname+location.search)}catch(e){}render()}
 function fromHash(){sel=location.hash.slice(1)||null;render()}
 addEventListener("popstate",fromHash);addEventListener("hashchange",fromHash);
+var popEl=null,popCard=null;
+function popOff(){if(popEl)popEl.remove();if(popCard){popCard.classList.remove("popping");popCard.onpointermove=null;popCard.style.removeProperty("--rz")}popEl=popCard=null}
+addEventListener("scroll",popOff,true);addEventListener("resize",popOff);addEventListener("click",popOff,true);
+function popUp(c,st,src){popOff();if(!matchMedia("(hover:hover) and (prefers-reduced-motion:no-preference)").matches)return;
+ var im=new Image();im.className="cut";im.alt="";popEl=im;popCard=c;
+ im.onload=function(){if(popEl!==im||!c.isConnected)return;
+  var r=c.getBoundingClientRect(),W=st.offsetWidth,H=st.offsetHeight,ratio=im.naturalHeight/im.naturalWidth,
+   base=r.top+12+H*.7,w=Math.min(W*1.75,(base-8)/ratio,H*1.1/ratio,400,400/ratio),
+   left=Math.max(4,Math.min(document.documentElement.clientWidth-w-4,r.left+r.width/2-w/2));
+  im.style.cssText="width:"+w+"px;left:"+left+"px;top:"+(base-w*ratio)+"px";
+  document.body.appendChild(im);void im.offsetWidth;c.classList.add("popping");im.classList.add("on");
+  c.onpointermove=function(e){var f=function(v){v=Math.max(-.5,Math.min(.5,v));return Math.abs(v)<.08?0:(v-Math.sign(v)*.08)*1.19},x=f((e.clientX-r.left)/r.width-.5),y=f((e.clientY-r.top-12)/H-.5);im.style.setProperty("--rx",(x*36).toFixed(1)+"deg");im.style.setProperty("--ry",(y*-14).toFixed(1)+"deg");c.style.setProperty("--rz",(x*-14).toFixed(1)+"deg")}};
+ im.src=src}
 function fld(id,label,val,type){var l=el("label",null,label),i=document.createElement("input");i.type=type||"text";i.id="f_"+id;i.value=val==null?"":val;l.appendChild(i);return l}
 function sl(id,label,opts,val){var l=el("label",null,label),s=document.createElement("select");s.id="f_"+id;opts.forEach(function(o){var op=el("option",null,o[1]);op.value=o[0];op.selected=o[0]===val;s.appendChild(op)});l.appendChild(s);return l}
 function nextNo(){return items.reduce(function(a,x){return Math.max(a,parseInt(String(x.code).replace(/\D/g,""),10)||0)},12)+1}
@@ -320,19 +338,19 @@ function openForm(it){
  var pk=el("label",null,"หรือเลือกไฟล์เพื่อเติมชื่อไฟล์ให้อัตโนมัติ"),fi=document.createElement("input");fi.type="file";fi.accept="image/*";
  fi.onchange=function(){if(fi.files[0])$("f_image").value="images/"+fi.files[0].name};pk.appendChild(fi);d.appendChild(pk);
  [["image2","รูปเพิ่ม 1"],["image3","รูปเพิ่ม 2"]].forEach(function(x){d.appendChild(fld(x[0],x[1]+" (เช่น images/ad-007-b.png)",it[x[0]]));var tk=x[0].replace("image","title");d.appendChild(fld(tk,"หัวข้อเหนือ"+x[1]+" (เว้นว่าง = More art)",it[tk]));var f=document.createElement("input");f.type="file";f.accept="image/*";f.onchange=function(){if(f.files[0])$("f_"+x[0]).value="images/"+f.files[0].name};d.appendChild(f)});
- d.appendChild(sl("fit","การแสดงรูป",[["cover","เต็มกรอบ (ครอปส่วนเกิน)"],["contain","เห็นทั้งภาพ (อาจมีขอบ)"]],it.fit||"cover"));
+ d.appendChild(sl("fit","การแสดงรูป",[["contain","เห็นทั้งภาพ (อาจมีขอบ)"],["cover","เต็มกรอบ (ครอปส่วนเกิน)"]],it.fit||"contain"));
  d.appendChild(sl("pos","จุดโฟกัสเวลาครอป",[["50% 50%","กลาง"],["50% 0%","บน"],["50% 100%","ล่าง"],["0% 50%","ซ้าย"],["100% 50%","ขวา"]],it.pos||"50% 50%"));
  d.appendChild(fld("code","รหัส",it.code));d.appendChild(fld("name","ชื่อ",it.name));d.appendChild(fld("artist","ศิลปิน",it.artist));
  d.appendChild(sl("status","สถานะ",Object.keys(LABEL).map(function(k){return [k,LABEL[k]]}),it.status));
  d.appendChild(fld("owner","เจ้าของ (Owner) — แสดงเมื่อสถานะเป็น Sold",it.owner));
- d.appendChild(fld("bid","ยอด bid ปัจจุบัน (เช่น $120.00 USD)",it.bid));d.appendChild(fld("bidder","ชื่อผู้ bid ปัจจุบัน (Current bidder)",it.bidder));d.appendChild(fld("sb","Starting bid (SB) เช่น 100 USD",it.sb));d.appendChild(fld("ab","Auto buy (AB) เช่น 500 USD — เว้นว่างถ้าไม่มี",it.ab));d.appendChild(fld("mi","Minimum increase (MI) เช่น 5 USD",it.mi));d.appendChild(ta("rewards","Rewards — บรรทัดที่ขึ้นต้นด้วย # คือหัวข้อระดับ (เช่น # Bid $120+) บรรทัดอื่นคือของที่ได้ในระดับนั้น",it.rewards,9));d.appendChild(fld("thumb","รูปย่อหน้าแรกแนวตั้ง Portrait (เช่น images/ad-013-thumb.png) - เว้นว่าง = ใช้รูปหลักแนวนอน",it.thumb));d.appendChild(fld("gallery","Artist Gallery link (https://) - shown under Artist",it.gallery));d.appendChild(fld("art","ลิงก์ DeviantArt (https://)",it.art));d.appendChild(fld("end","เวลาสิ้นสุดประมูล (แสดงนับถอยหลังเฉพาะสถานะ On auction) — ใช้เวลาตามเครื่องคุณ",toLocal(it.end),"datetime-local"));
+ d.appendChild(fld("bid","ยอด bid ปัจจุบัน (เช่น $120.00 USD)",it.bid));d.appendChild(fld("bidder","ชื่อผู้ bid ปัจจุบัน (Current bidder)",it.bidder));d.appendChild(fld("sb","Starting bid (SB) เช่น 100 USD",it.sb));d.appendChild(fld("ab","Auto buy (AB) เช่น 500 USD — เว้นว่างถ้าไม่มี",it.ab));d.appendChild(fld("mi","Minimum increase (MI) เช่น 5 USD",it.mi));d.appendChild(ta("rewards","Rewards — บรรทัดที่ขึ้นต้นด้วย # คือหัวข้อระดับ (เช่น # Bid $120+) บรรทัดอื่นคือของที่ได้ในระดับนั้น",it.rewards,9));d.appendChild(fld("cutout","รูปตัวละครพื้นหลังโปร่งใส (PNG) — เด้งออกจากการ์ดตอน hover",it.cutout));d.appendChild(fld("thumb","รูปย่อหน้าแรกแนวตั้ง Portrait (เช่น images/ad-013-thumb.png) - เว้นว่าง = ใช้รูปหลักแนวนอน",it.thumb));d.appendChild(fld("gallery","Artist Gallery link (https://) - shown under Artist",it.gallery));d.appendChild(fld("art","ลิงก์ DeviantArt (https://)",it.art));d.appendChild(fld("end","เวลาสิ้นสุดประมูล (แสดงนับถอยหลังเฉพาะสถานะ On auction) — ใช้เวลาตามเครื่องคุณ",toLocal(it.end),"datetime-local"));
  d.appendChild(fld("order","ลำดับ (เลขมากอยู่ก่อน)",it.order,"number"));
  var fl=el("label"),cb=document.createElement("input");cb.type="checkbox";cb.id="f_featured";cb.checked=!!it.featured;fl.appendChild(cb);fl.appendChild(document.createTextNode("ชุดที่แสดงใหญ่ตอนเปิดหน้าเว็บ"));d.appendChild(fl);
  var fr=el("div","frow");
  if(!isNew){var dl=el("button","danger","ลบ");dl.onclick=function(){if(!dl.dataset.s){dl.dataset.s=1;dl.textContent="กดอีกครั้งเพื่อยืนยัน";return}items=items.filter(function(x){return x.key!==it.key});sel=null;d.close();save()};fr.appendChild(dl)}
  var cn=el("button",null,"ยกเลิก");cn.onclick=function(){d.close()};
  var sv=el("button","primary","บันทึก");sv.onclick=function(){var v=function(i){return $("f_"+i).value.trim()};
-  var o={key:it.key,code:v("code"),name:v("name")||"Untitled",artist:v("artist"),owner:v("owner"),status:v("status"),bid:v("bid"),bidder:v("bidder"),sb:v("sb"),ab:v("ab"),mi:v("mi"),rewards:v("rewards"),image:v("image"),image2:v("image2"),image3:v("image3"),title2:v("title2"),title3:v("title3"),fit:v("fit"),pos:v("pos"),thumb:v("thumb"),gallery:v("gallery"),art:v("art"),end:v("end")?new Date(v("end")).toISOString():"",order:Number(v("order"))||0,featured:$("f_featured").checked};
+  var o={key:it.key,code:v("code"),name:v("name")||"Untitled",artist:v("artist"),owner:v("owner"),status:v("status"),bid:v("bid"),bidder:v("bidder"),sb:v("sb"),ab:v("ab"),mi:v("mi"),rewards:v("rewards"),image:v("image"),image2:v("image2"),image3:v("image3"),title2:v("title2"),title3:v("title3"),fit:v("fit"),pos:v("pos"),thumb:v("thumb"),cutout:v("cutout"),gallery:v("gallery"),art:v("art"),end:v("end")?new Date(v("end")).toISOString():"",order:Number(v("order"))||0,featured:$("f_featured").checked};
   if(o.gallery&&!https(o.gallery)){alert("Artist Gallery link must start with https://");return}
   if(o.art&&!https(o.art)){alert("ลิงก์ต้องขึ้นต้นด้วย https://");return}
   if(o.featured)items.forEach(function(x){x.featured=false});
