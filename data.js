@@ -232,7 +232,7 @@ window.SHOP = {
       "owner": "",
       "bid": "",
       "bidder": "",
-      "sb": "100 USD",
+      "sb": "100",
       "ab": "350 USD",
       "mi": "5 USD",
       "rewards": "Included with every bid (SB+)\n\n• JPG / PNG\n\nBid $200+\n\n• PSD files\n\nBid $350\n\n• Commercial use allowed\n\n• Character sheet + Full accessories\n\n• Commission Half-Body",
@@ -250,6 +250,28 @@ window.SHOP = {
       "cutout": "images/ad-019-cut.png",
       "bidderImg": "",
       "bidTop": ""
+    },
+    {
+      "status": "open",
+      "artist": "",
+      "owner": "",
+      "bid": "",
+      "bidder": "",
+      "sb": "100",
+      "ab": "",
+      "mi": "",
+      "rewards": "",
+      "image": "images/ad-020.png",
+      "thumb": "images/ad-020-thumb.png",
+      "gallery": "",
+      "art": "",
+      "end": "",
+      "key": "imxkouals",
+      "code": "AD-020",
+      "name": "Adoptable 020",
+      "order": 8,
+      "featured": false,
+      "cutout": "images/ad-020-cut.png"
     }
   ]
 };
