@@ -462,7 +462,7 @@ function publish(){
   var d=new Date(),z=function(n){return String(n).padStart(2,"0")};
   return gh("POST","/git/commits",{message:"Update shop data "+d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+" "+z(d.getHours())+":"+z(d.getMinutes()),tree:t.sha,parents:[parent]}).then(function(c){return gh("PATCH","/git/refs/heads/"+brPath(),{sha:c.sha})}).then(function(){return true})})
  .then(function(changed){
-  publishing=false;FILES={};dirty=false;
+  publishing=false;FILES={};dirty=false;if(changed)livePush();
   var t=new Date().toLocaleTimeString();
   render();
   say(changed?"✓ Publish แล้ว · "+t+" — รอ GitHub Pages อัปเดตประมาณ 1–2 นาที แล้วรีเฟรชหน้าเว็บ":"ไม่มีอะไรเปลี่ยนจากที่อยู่บน GitHub แล้ว · "+t)})
@@ -706,6 +706,44 @@ function bfUndo(){
  BF.last=null;bfSave();bfUndoB.disabled=true;changed();render();
  if(BF.auto)bfPublish("ย้อนกลับแล้ว");else bfMsg("ย้อนกลับในร่างแล้ว ยังไม่ได้ Publish")}
 $("#bidf").onclick=bfStart;
+
+/* ---------- live update (Firebase) ---------- */
+var DB="https://vellichor-b6814-default-rtdb.asia-southeast1.firebasedatabase.app",APIKEY="AIzaSyAsNTw3TVzaGTYaGYYsGcUf5B7DcIDrQcM";
+var login=null,loginWait=null,liveTimer=null,livePending=false,liveQueue=Promise.resolve();
+function fbAuth(email,pass){
+ return fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+APIKEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email,password:pass,returnSecureToken:true})})
+ .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error((j.error&&j.error.message)||"login failed");login={email:email,pass:pass,token:j.idToken,at:Date.now()};return j.idToken})})}
+function askLogin(){
+ if(loginWait)return loginWait;
+ loginWait=new Promise(function(ok,no){
+  var d=document.createElement("dialog"),f=el("form"),m=el("input"),p=el("input"),b=el("button","btn pri","เข้าสู่ระบบ"),c=el("button","btn","ยกเลิก");
+  d.style.cssText="padding:20px;border-radius:10px";f.style.cssText="display:grid;gap:10px;min-width:260px";
+  m.type="email";m.placeholder="อีเมล Firebase";m.required=true;p.type="password";p.placeholder="รหัสผ่าน";p.required=true;c.type="button";
+  [el("b",null,"เข้าสู่ระบบเพื่ออัปเดตเว็บทันที"),m,p,b,c].forEach(function(x){f.appendChild(x)});d.appendChild(f);document.body.appendChild(d);
+  function end(){d.close();d.remove();loginWait=null}
+  f.onsubmit=function(e){e.preventDefault();var mail=m.value.trim(),pw=p.value;end();fbAuth(mail,pw).then(ok,no)};
+  c.onclick=function(){end();no(new Error("ยกเลิกการเข้าสู่ระบบ"))};
+  d.oncancel=function(e){e.preventDefault();c.onclick()};
+  d.showModal()});
+ return loginWait}
+function signIn(){
+ if(!login)return askLogin();
+ if(Date.now()-login.at<50*60*1000)return Promise.resolve(login.token);
+ return fbAuth(login.email,login.pass)}
+function livePush(){
+ livePending=false;clearTimeout(liveTimer);
+ liveTimer=setTimeout(function(){
+  liveQueue=liveQueue.then(signIn).then(function(t){
+   return fetch(DB+"/shop.json?auth="+t,{method:"PUT",body:JSON.stringify(JSON.stringify(clean()))})
+  }).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);stat("✓ Live updated · "+new Date().toLocaleTimeString())})
+  .catch(function(e){stat("Live update failed: "+e.message,true)})},700)}
+var localChanged=changed;
+changed=function(){
+ localChanged();livePending=true;
+ var a=document.activeElement;
+ var typing=a&&(a.tagName==="TEXTAREA"||(a.tagName==="INPUT"&&!/^(checkbox|radio|file|button)$/.test(a.type)));
+ if(!typing)livePush()};
+document.addEventListener("change",function(){if(livePending)livePush()});
 
 S=loadInitial();
 stat(fromDraft?"โหลดร่างที่บันทึกไว้":(window.SHOP?"โหลดจาก data.js แล้ว · "+S.items.length+" ชุด":"ไม่พบ data.js ข้างไฟล์นี้ — เริ่มจากว่าง หรือกด “นำเข้า data.js”"),!window.SHOP&&!fromDraft);

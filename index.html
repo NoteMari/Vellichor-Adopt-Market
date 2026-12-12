@@ -454,6 +454,20 @@ $("q").oninput=render;function syncPrice(e){var a=$("pmin"),b=$("pmax");if(+a.va
 $("reset").onclick=function(){$("q").value="";$("fa").value="";$("pmin").value=0;$("pmax").value=1000;syncPrice();render()};
 document.querySelectorAll(".tg").forEach(function(b){b.onclick=function(){var s=b.parentNode,o=s.classList.toggle("open");b.setAttribute("aria-expanded",String(o))}});
 fromHash();
+
+/* ===== live update (Firebase) ===== */
+if(!ADMIN&&window.EventSource){
+  new EventSource("https://vellichor-b6814-default-rtdb.asia-southeast1.firebasedatabase.app/shop.json").addEventListener("put",function(e){
+    try{
+      var s=JSON.parse(e.data).data;if(typeof s!=="string")return;
+      var d=JSON.parse(s);if(!Array.isArray(d.items))return;
+      shop=d;items=d.items;terms=d.terms||[];rules=d.rules||[];artists=Array.isArray(d.artists)?d.artists:defArtists();
+      var h=document.querySelector(".home"),top=h?h.scrollTop:0;
+      popOff();render();
+      h=document.querySelector(".home");if(h)h.scrollTop=top;
+    }catch(err){console.warn("live update",err)}
+  });
+}
 </script>
 </body>
 </html>
