@@ -280,7 +280,7 @@ function viewDesigns(app){
   g2.appendChild(mk("Starting bid (SB)",txt(it,"sb",{ph:"100 USD"}),"ใช้กรอง slider ราคา ควรขึ้นต้นด้วยตัวเลข"));
   g2.appendChild(mk("Auto buy (AB)",txt(it,"ab",{ph:"500 USD"}),"เว้นว่างถ้าไม่มี Auto buy"));
   g2.appendChild(mk("Minimum increase (MI)",txt(it,"mi",{ph:"5 USD"})));
-  g2.appendChild(mk("ยอด bid ปัจจุบัน / ยอดสุดท้าย",txt(it,"bid",{ph:"$120.00 USD"})));
+  g2.appendChild(mk("ยอด bid ปัจจุบัน / ยอดสุดท้าย",txt(it,"bid",{ph:"$120.00 USD",on:function(){if(!String(it.bid||"").trim()&&it.bidTop){it.bidTop="";changed()}}})));
   g2.appendChild(mk("ผู้ bid ปัจจุบัน / ผู้ชนะ",txt(it,"bidder")));
    g2.appendChild(mk("รูปโปรไฟล์ผู้ bid (URL https://)",txt(it,"bidderImg",{ph:"ดึงอัตโนมัติจาก DA หรือวางลิงก์เอง"}),"ใช้ปุ่มดึงยอด bid ได้เลย เว้นว่าง = แสดงตัวอักษรแรกของชื่อแทน"));
   g2.appendChild(mk("เจ้าของ (Owner)",txt(it,"owner"),"แสดงเมื่อสถานะ Sold"));
