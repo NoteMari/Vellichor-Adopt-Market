@@ -21,27 +21,27 @@ window.SHOP = {
   "artists": [
     {
       "name": "Elina",
-      "image": "images/artist-elina.jpg",
+      "image": "images/artist-elina.webp",
       "url": "https://www.pixiv.net/en/users/51603931"
     },
     {
       "name": "MaRi",
-      "image": "images/artist-mari.jpg",
+      "image": "images/artist-mari.webp",
       "url": "https://x.com/Maridix3"
     },
     {
       "name": "Renzero_621",
-      "image": "images/artist-renzero-621.jpg",
+      "image": "images/artist-renzero-621.webp",
       "url": "https://x.com/Renzero_621"
     },
     {
       "name": "Namaki",
-      "image": "images/artist-namaki.png",
+      "image": "images/artist-namaki.webp",
       "url": "https://www.deviantart.com/namaki-sama"
     },
     {
       "name": "IsoldeXX",
-      "image": "images/artist-isoldexx.jpg",
+      "image": "images/artist-isoldexx.webp",
       "url": "https://x.com/XanDerAlexxx"
     }
   ],
@@ -58,7 +58,7 @@ window.SHOP = {
       "sb": "80 USD",
       "mi": "5 USD",
       "rewards": "Included with every bid (SB+)\n\n• JPG / PNG\n\n• Uncensored and normal versions\n\nBid $110+\n\n• PSD files\n\nBid $140\n\n• Commercial use allowed\n\n• Can change skin color, costume color, or parts of the design color",
-      "image": "images/ad-017.png",
+      "image": "images/ad-017.webp",
       "image2": "",
       "image3": "",
       "title2": "",
@@ -69,12 +69,14 @@ window.SHOP = {
       "end": "",
       "order": 5,
       "featured": false,
-      "thumb": "images/ad-017-thumb.png",
+      "thumb": "images/ad-017-thumb.webp",
       "gallery": "https://www.pixiv.net/en/users/51603931",
       "ab": "140 USD",
-      "cutout": "images/ad-017-cut.png",
+      "cutout": "images/ad-017-cut.webp",
       "bidderImg": "",
-      "bidTop": ""
+      "bidTop": "",
+      "card": "images/ad-017-card.webp",
+      "mini": "images/ad-017-mini.webp"
     },
     {
       "key": "ad-006",
@@ -88,7 +90,7 @@ window.SHOP = {
       "sb": "150 USD",
       "mi": "5 USD",
       "rewards": "Included with every bid (SB+)\n\n• JPG / PNG\n\n• Uncensored and normal versions\n\nBid $200+\n\n• PSD files\n\nBid $300\n\n• Commercial use allowed\n\n• Can change skin color, costume color, or parts of the design color",
-      "image": "images/ad-018.png",
+      "image": "images/ad-018.webp",
       "image2": "",
       "image3": "",
       "title2": "",
@@ -99,12 +101,14 @@ window.SHOP = {
       "end": "",
       "order": 6,
       "featured": false,
-      "thumb": "images/ad-018-thumb.png",
+      "thumb": "images/ad-018-thumb.webp",
       "gallery": "https://www.pixiv.net/en/users/51603931",
       "ab": "300 USD",
-      "cutout": "images/ad-018-cut.png",
+      "cutout": "images/ad-018-cut.webp",
       "bidderImg": "",
-      "bidTop": ""
+      "bidTop": "",
+      "card": "images/ad-018-card.webp",
+      "mini": "images/ad-018-mini.webp"
     },
     {
       "key": "ad-004",
@@ -118,7 +122,7 @@ window.SHOP = {
       "sb": "60 USD",
       "mi": "5 USD",
       "rewards": "Included with every bid (SB+)\n\n• JPG / PNG\n\n• Uncensored and normal versions\n\nBid $90+\n\n• PSD files\n\nBid $120\n\n• Commercial use allowed\n\n• Can change skin color, costume color, or parts of the design color",
-      "image": "images/ad-016.png",
+      "image": "images/ad-016.webp",
       "image2": "",
       "image3": "",
       "title2": "",
@@ -129,12 +133,14 @@ window.SHOP = {
       "end": "",
       "order": 4,
       "featured": false,
-      "thumb": "images/ad-016-thumb.png",
+      "thumb": "images/ad-016-thumb.webp",
       "gallery": "https://www.pixiv.net/en/users/51603931",
       "ab": "120 USD",
-      "cutout": "images/ad-016-cut.png",
+      "cutout": "images/ad-016-cut.webp",
       "bidderImg": "",
-      "bidTop": ""
+      "bidTop": "",
+      "card": "images/ad-016-card.webp",
+      "mini": "images/ad-016-mini.webp"
     },
     {
       "key": "ad-003",
@@ -148,7 +154,7 @@ window.SHOP = {
       "sb": "350 USD",
       "mi": "5 USD",
       "rewards": "Included with every bid (SB+)\n\n• Base character pose (Full body)\n• Action character pose (Full body)\n• Sexy outfit pose (half body)\n• Character reference sheet (front and back views)\n• Full resolution PNG / PSD (full layers) / CLIP files\n\nBid $550+\n\nEverything above, plus:\n• Sexy outfit version of the base pose and action pose\n• Request extra facial expressions x3 in base pose\n• Chibi Avatar\n\n• Commercial use allowed\n\nBid $900+\n\nEverything above, plus:\n•  NSFW version (all artworks in SB)\n• 3D model viewer (When you don't have 3D software)\n• 3D model + textures (BaseColor / Normal / OcclusionRoughnessMetallic)",
-      "image": "images/ad-015.png",
+      "image": "images/ad-015.webp",
       "image2": "",
       "image3": "",
       "title2": "",
@@ -159,12 +165,14 @@ window.SHOP = {
       "end": "",
       "order": 3,
       "featured": false,
-      "thumb": "images/ad-015-thumb.png",
+      "thumb": "images/ad-015-thumb.webp",
       "gallery": "https://x.com/Maridix3",
       "ab": "1500 USD",
-      "cutout": "images/ad-015-cut.png",
+      "cutout": "images/ad-015-cut.webp",
       "bidderImg": "",
-      "bidTop": ""
+      "bidTop": "",
+      "card": "images/ad-015-card.webp",
+      "mini": "images/ad-015-mini.webp"
     },
     {
       "key": "ad-002",
@@ -178,7 +186,7 @@ window.SHOP = {
       "sb": "90 USD",
       "mi": "5 USD",
       "rewards": "Included with every bid (SB+)\n\n• JPG / PNG\n\n• Uncensored and normal versions\n\nBid $120+\n\n• PSD files\n\nBid $170\n\n• Commercial use allowed\n\n• Can change skin color, costume color, or parts of the design color",
-      "image": "images/ad-014.png",
+      "image": "images/ad-014.webp",
       "image2": "",
       "image3": "",
       "title2": "",
@@ -189,12 +197,14 @@ window.SHOP = {
       "end": "",
       "order": 2,
       "featured": false,
-      "thumb": "images/ad-014-thumb.png",
+      "thumb": "images/ad-014-thumb.webp",
       "gallery": "https://www.pixiv.net/en/users/51603931",
       "ab": "170 USD",
-      "cutout": "images/ad-014-cut.png",
+      "cutout": "images/ad-014-cut.webp",
       "bidderImg": "",
-      "bidTop": ""
+      "bidTop": "",
+      "card": "images/ad-014-card.webp",
+      "mini": "images/ad-014-mini.webp"
     },
     {
       "key": "ad-001",
@@ -208,8 +218,8 @@ window.SHOP = {
       "sb": "100 USD",
       "mi": "5 USD",
       "rewards": "Included with every bid (SB+)\n\n• PNG / PSD / CLIP files\n\n• Uncensored and normal versions\n\nBid $120+\n\n• Commercial use allowed\n\n• Can change skin color, costume color, or parts of the design color\n\nBid $350+\n\n• Everything above\n\n• Full character sheet",
-      "image": "images/ad-013.png",
-      "thumb": "images/ad-013-thumb.png",
+      "image": "images/ad-013.webp",
+      "thumb": "images/ad-013-thumb.webp",
       "image2": "",
       "image3": "",
       "title2": "",
@@ -222,9 +232,11 @@ window.SHOP = {
       "featured": false,
       "gallery": "https://x.com/Maridix3",
       "ab": "",
-      "cutout": "images/ad-013-cut.png",
+      "cutout": "images/ad-013-cut.webp",
       "bidderImg": "https://a.deviantart.net/avatars-big/t/h/thelovinghand.jpg?2",
-      "bidTop": ""
+      "bidTop": "",
+      "card": "images/ad-013-card.webp",
+      "mini": "images/ad-013-mini.webp"
     },
     {
       "status": "open",
@@ -236,8 +248,8 @@ window.SHOP = {
       "ab": "350 USD",
       "mi": "5 USD",
       "rewards": "Included with every bid (SB+)\n\n• JPG / PNG\n\nBid $200+\n\n• PSD files\n\nBid $350\n\n• Commercial use allowed\n\n• Character sheet + Full accessories\n\n• Commission Half-Body",
-      "image": "images/ad-019.png",
-      "thumb": "images/ad-019-thumb.png",
+      "image": "images/ad-019.webp",
+      "thumb": "images/ad-019-thumb.webp",
       "gallery": "https://x.com/Renzero_621",
       "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-Auction-No.19-[OPEN]-1420359061",
       "end": "",
@@ -247,31 +259,11 @@ window.SHOP = {
       "order": 7,
       "featured": false,
       "fit": "contain",
-      "cutout": "images/ad-019-cut.png",
+      "cutout": "images/ad-019-cut.webp",
       "bidderImg": "",
-      "bidTop": ""
-    },
-    {
-      "status": "open",
-      "artist": "Namaki",
-      "owner": "",
-      "bid": "",
-      "bidder": "",
-      "sb": "100 USD",
-      "ab": "",
-      "mi": "",
-      "rewards": "",
-      "image": "",
-      "thumb": "images/ad-020-thumb.png",
-      "gallery": "",
-      "art": "",
-      "end": "",
-      "key": "imxksekru",
-      "code": "AD-020",
-      "name": "Adoptable 020",
-      "order": 8,
-      "featured": false,
-      "cutout": "images/ad-020-cut.png"
+      "bidTop": "",
+      "card": "images/ad-019-card.webp",
+      "mini": "images/ad-019-mini.webp"
     }
   ]
 };
