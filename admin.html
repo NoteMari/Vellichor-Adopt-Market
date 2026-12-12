@@ -124,7 +124,7 @@ function normalise(d){
  d=d||{};var s={title:d.title||"Vellichor Adopt Market",tagline:d.tagline||"",terms:Array.isArray(d.terms)?d.terms.slice():[],rules:Array.isArray(d.rules)?d.rules.slice():[],items:Array.isArray(d.items)?d.items:[],artists:null};
  var seen={};
  s.items.forEach(function(it,i){
-  ["code","name","artist","owner","bid","bidder","bidderImg","bidTop","sb","ab","mi","rewards","image","thumb","cutout","gallery","art","end"].forEach(function(k){if(it[k]==null)it[k]=""});
+  ["code","name","artist","owner","bid","bidder","bidderImg","bidTop","sb","ab","mi","rewards","image","thumb","card","mini","cutout","gallery","art","end"].forEach(function(k){if(it[k]==null)it[k]=""});
   if(!it.status||!STATUS.some(function(x){return x[0]===it.status}))it.status="open";
   it.order=Number(it.order)||0;it.featured=!!it.featured;
   if(!it.key||seen[it.key])it.key="i"+Date.now().toString(36)+i;
@@ -143,13 +143,13 @@ addEventListener("beforeunload",function(e){if(dirty){e.preventDefault();e.retur
 
 /* ---------- picked image files, tidy names, zip ---------- */
 var FILES={};
-var FLAB={image:"รูปหลัก",thumb:"รูปย่อแนวตั้ง",cutout:"ตัวละครโปร่งใส"};
+var FLAB={image:"รูปหลัก",thumb:"รูปย่อแนวตั้ง",card:"รูปการ์ดหน้าแรก (อัตโนมัติ)",mini:"รูปเล็กรายการซ้าย (อัตโนมัติ)",cutout:"ตัวละครโปร่งใส"};
 function slug(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")}
 function fid(kind,h,f){return(kind==="item"?"i:"+h.key:"a:"+(h.__k||(h.__k="a"+Math.random().toString(36).slice(2,9))))+"|"+f}
 function tidy(e){
  var m=String(e.file.name).match(/\.([A-Za-z0-9]+)$/),ext=(m?m[1]:"png").toLowerCase();if(ext==="jpeg")ext="jpg";
  var base;
- if(e.kind==="item"){var c=slug(e.holder.code)||slug(e.holder.name)||"design";var sf={image:"",thumb:"-thumb",cutout:"-cut"};base=c+(e.field in sf?sf[e.field]:"-"+e.field)}
+ if(e.kind==="item"){var c=slug(e.holder.code)||slug(e.holder.name)||"design";var sf={image:"",thumb:"-thumb",card:"-card",mini:"-mini",cutout:"-cut"};base=c+(e.field in sf?sf[e.field]:"-"+e.field)}
  else base="artist-"+(slug(e.holder.name)||"member");
  return{base:base,ext:ext}}
 function plan(){
@@ -204,15 +204,27 @@ function prepCut(file){return new Promise(function(ok,no){
   var lw=Math.round(Math.min(w,h)*.132),lh=Math.round(lw*WMLOGO.naturalHeight/WMLOGO.naturalWidth),top=-(lh+4+fs*2)/2;
   g.globalAlpha=.32;g.drawImage(WMLOGO,-lw/2,top,lw,lh);g.globalAlpha=1;
   g.strokeText(WM1,0,top+lh+4+fs/2);g.strokeText(WM2,0,top+lh+4+fs*1.5);
-  c.toBlob(function(b){b?ok(new File([b],"cutout.png",{type:"image/png"})):no()},"image/png")};
+  c.toBlob(function(b){if(b&&b.type==="image/webp")ok(new File([b],"cutout.webp",{type:"image/webp"}));else c.toBlob(function(p){p?ok(new File([p],"cutout.png",{type:"image/png"})):no()},"image/png")},"image/webp",.92)};
+ im.src=url})}
+/* ย่อรูปก่อนเก็บ: แปลงเป็น WebP + จำกัดด้านยาว เพื่อให้หน้าเว็บโหลดเร็ว */
+function shrink(file,maxSide,q){return new Promise(function(ok){
+ if(!/^image\/(png|jpe?g|webp|bmp)$/i.test(file.type||"")){ok(file);return}
+ var url=URL.createObjectURL(file),im=new Image();
+ im.onerror=function(){URL.revokeObjectURL(url);ok(file)};
+ im.onload=function(){URL.revokeObjectURL(url);
+  var k=Math.min(1,maxSide/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(1,Math.round(im.naturalWidth*k)),h=Math.max(1,Math.round(im.naturalHeight*k)),
+   c=document.createElement("canvas");c.width=w;c.height=h;var g=c.getContext("2d");g.imageSmoothingQuality="high";g.drawImage(im,0,0,w,h);
+  c.toBlob(function(b){
+   if(!b||b.type!=="image/webp"||(k===1&&b.size>=file.size)){ok(file);return}
+   ok(new File([b],String(file.name).replace(/\.[^.]*$/,"")+".webp",{type:"image/webp"}))},"image/webp",q)};
  im.src=url})}
 function imgField(o,k,label,hint){
  var w=el("div","imgf"),pv=el("div","prev"),box=el("div","in"),i=txt(o,k,{ph:"images/ad-001.png",on:upd});
- i.addEventListener("input",function(){delete FILES[fid("item",o,k)];refreshExp()});
+ i.addEventListener("input",function(){delete FILES[fid("item",o,k)];if(k==="thumb"||(k==="image"&&!o.thumb)){delete FILES[fid("item",o,"card")];o.card=""}if(k==="image"){delete FILES[fid("item",o,"mini")];o.mini=""}refreshExp()});
  var fi=document.createElement("input");fi.type="file";fi.accept="image/*";fi.hidden=true;
  var b=el("button","btn sm","เลือกไฟล์รูป");b.type="button";b.onclick=function(){fi.click()};
- function use(f){registerFile(o,k,f,"item");i.value=o[k];changed();refreshExp();upd()}
-  fi.onchange=function(){var f=fi.files[0];if(!f)return;fi.value="";if(k!=="cutout")return use(f);prepCut(f).then(use,function(){alert("อ่านไฟล์รูปไม่ได้")})};
+ function use(f,cf,mf){registerFile(o,k,f,"item");if(cf)registerFile(o,"card",cf,"item");if(mf)registerFile(o,"mini",mf,"item");i.value=o[k];changed();refreshExp();upd()}
+  fi.onchange=function(){var f=fi.files[0];if(!f)return;fi.value="";if(k!=="cutout")return Promise.all([shrink(f,k==="thumb"?960:1600,.86),(k==="thumb"||(k==="image"&&!o.thumb))?shrink(f,720,.84):null,k==="image"?shrink(f,520,.82):null]).then(function(r){use(r[0],r[1],r[2])});prepCut(f).then(use,function(){alert("อ่านไฟล์รูปไม่ได้")})};
  function upd(){pv.textContent="";var v=String(o[k]||"").trim();if(!v){pv.textContent="ไม่มีรูป";return}
   var im=document.createElement("img");im.alt="";im.src=OBJ[v]||v;im.onerror=function(){pv.textContent="หาไฟล์ไม่เจอ"};pv.appendChild(im)}
  upd();box.appendChild(mk(label,i,hint));box.appendChild(b);box.appendChild(fi);w.appendChild(pv);w.appendChild(box);return w}
@@ -327,7 +339,7 @@ function viewArtists(app){
   n.style.marginTop=im.style.marginTop=u.style.marginTop="0";im.addEventListener("input",function(){delete FILES[fid("artist",a,"image")];refreshExp()});n.addEventListener("input",function(){if(FILES[fid("artist",a,"image")]){applyPlan(plan());im.value=a.image;show()}});
   var fi=document.createElement("input");fi.type="file";fi.accept="image/*";fi.hidden=true;
   var pb=el("button","btn sm","เลือกรูป");pb.type="button";pb.onclick=function(){fi.click()};
-  fi.onchange=function(){var f=fi.files[0];if(!f)return;registerFile(a,"image",f,"artist");im.value=a.image;changed();refreshExp();show()};
+  fi.onchange=function(){var f=fi.files[0];if(!f)return;shrink(f,256,.88).then(function(f2){registerFile(a,"image",f2,"artist");im.value=a.image;changed();refreshExp();show()})};
   var iw=el("div");iw.style.cssText="display:flex;gap:6px";iw.appendChild(im);iw.appendChild(pb);iw.appendChild(fi);
   ac.appendChild(n);ac.appendChild(iw);ac.appendChild(u);
   var up=el("button","btn sm","↑"),dn=el("button","btn sm","↓"),rm=el("button","btn sm dng","ลบ");
@@ -386,7 +398,7 @@ function exportAll(){
 function refPaths(pl){
  var inPlan={};pl.forEach(function(x){inPlan["images/"+x.name]=1});var seen={},out=[];
  function add(v){v=String(v||"").trim();if(/^images\//.test(v)&&!inPlan[v]&&!seen[v]){seen[v]=1;out.push(v)}}
- S.items.forEach(function(it){["image","thumb","cutout"].forEach(function(k){add(it[k])})});S.artists.forEach(function(a){add(a.image)});return out}
+ S.items.forEach(function(it){["image","thumb","card","mini","cutout"].forEach(function(k){add(it[k])})});S.artists.forEach(function(a){add(a.image)});return out}
 function imageCard(pl){
  var c=card("รูปที่จะอยู่ใน .zip ("+pl.length+" ไฟล์)");
  if(!pl.length)c.appendChild(el("p","hint","ยังไม่ได้เลือกไฟล์รูปในรอบนี้ — กด “เลือกไฟล์รูป” ในแท็บชุด adopt หรือ Artist Member ระบบจะตั้งชื่อไฟล์ให้และใส่ลงใน .zip เอง (รูปที่เลือกไว้จะหายถ้ารีเฟรชหน้า)"));
