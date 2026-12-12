@@ -215,10 +215,10 @@ window.SHOP = {
       "cutout": "images/ad-013-cut.png"
     },
     {
-      "status": "auction",
+      "status": "open",
       "artist": "Renzero_621",
       "owner": "",
-      "bid": "200",
+      "bid": "",
       "bidder": "",
       "sb": "100 USD",
       "ab": "350 USD",
@@ -228,7 +228,7 @@ window.SHOP = {
       "thumb": "images/ad-019-thumb.png",
       "gallery": "https://x.com/Renzero_621",
       "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-Auction-No.19-[OPEN]-1420359061",
-      "end": "2026-12-14T09:22:00.000Z",
+      "end": "",
       "key": "imxj964ke",
       "code": "AD-019",
       "name": "Adoptable 019",
