@@ -28,8 +28,8 @@ button:focus-visible,.btn:focus-visible,a:focus-visible,input:focus-visible,sele
 .stage img{width:100%;height:100%;object-fit:cover}
 .ph{color:var(--mute);font-size:14px}
 .stage.loading{position:relative}.stage.loading img{opacity:0}
-.stage .ld{position:absolute;inset:0;z-index:1;pointer-events:none;background:#fff;transition:opacity .7s ease}.stage .ld.out{opacity:0}.shop .stage .ld{background:var(--stage)}
-#main .stage.flat{transform:none!important;transition:none!important}
+.stage .ld{position:absolute;inset:0;z-index:1;pointer-events:none;background:#fff;transition:opacity .7s ease}.stage .ld.out{opacity:0}.shop .stage .ld{background:transparent}
+#main .stage.flat{transform:none!important;transition:none!important;background:transparent!important;box-shadow:none!important}#main .shop .stage{background:transparent!important}
 ::view-transition-group(hero){animation-duration:.45s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}::view-transition-old(hero),::view-transition-new(hero){height:100%;object-fit:contain}
 .item.sold{background:#e6e6e9}.gallery .item.sold{background:#e6e6e9;border-color:#e6e6e9}.item.sold h3{color:var(--ink)}.item.sold .row{color:var(--mute);border-top-color:#cfcfd4}.item.sold .row b{color:var(--ink)}.item.sold .pill.s-sold{background:#fff;color:var(--sold)}
 #main.fx-out{opacity:0;transform:translateY(6px);transition:opacity .22s ease,transform .22s ease;pointer-events:none}#main.fx-in{animation:fxin .3s ease both}@keyframes fxin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -399,7 +399,7 @@ function morph(k,apply,fallback){
   if(from){from.style.viewTransitionName="";from.classList.remove("flat")}
   apply();morphing=void 0;
   if(next){to=document.querySelector("#detail .media>.stage");var dt=$("detail");if(dt&&innerWidth<=860)dt.scrollIntoView({block:"start"});
-   var ld=to&&to.querySelector(".ld");if(ld&&small)ld.style.background="var(--stage) url("+JSON.stringify(small)+") "+to.querySelector("img").style.objectPosition+" / contain no-repeat"}
+   var ld=to&&to.querySelector(".ld");if(ld&&small)ld.style.background="url("+JSON.stringify(small)+") "+to.querySelector("img").style.objectPosition+" / contain no-repeat"}
   else{var hm=document.querySelector(".home");if(hm)hm.scrollTop=homeTop[0];scrollTo(0,homeTop[1]);to=prev&&box(prev)}
   if(!to)return;to.classList.add("flat");to.style.viewTransitionName="hero";
   var img=to.querySelector("img"),cover=to.querySelector(".ld");if(!img||!cover)return;
