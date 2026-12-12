@@ -52,9 +52,9 @@ window.SHOP = {
       "name": "Adoptable 017",
       "artist": "Elina",
       "owner": "",
-      "status": "open",
-      "bid": "",
-      "bidder": "",
+      "status": "auction",
+      "bid": "$100.00 USD",
+      "bidder": "ElinaEriri",
       "sb": "80 USD",
       "mi": "5 USD",
       "rewards": "Included with every bid (SB+)\n\n• JPG / PNG\n\n• Uncensored and normal versions\n\nBid $110+\n\n• PSD files\n\nBid $140\n\n• Commercial use allowed\n\n• Can change skin color, costume color, or parts of the design color",
@@ -66,13 +66,15 @@ window.SHOP = {
       "fit": "contain",
       "pos": "50% 50%",
       "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-No.17-[OPEN]-1418822803",
-      "end": "",
+      "end": "2026-12-14T11:20:15.000Z",
       "order": 5,
       "featured": false,
       "thumb": "images/ad-017-thumb.png",
       "gallery": "https://www.pixiv.net/en/users/51603931",
       "ab": "140 USD",
-      "cutout": "images/ad-017-cut.png"
+      "cutout": "images/ad-017-cut.png",
+      "bidderImg": "https://a.deviantart.net/avatars-big/e/l/elinaeriri.jpg?2",
+      "bidTop": "[{\"user\":\"ElinaEriri\",\"avatar\":\"https://a.deviantart.net/avatars-big/e/l/elinaeriri.jpg?2\",\"bid\":\"$100.00 USD\"}]"
     },
     {
       "key": "ad-006",
@@ -100,7 +102,9 @@ window.SHOP = {
       "thumb": "images/ad-018-thumb.png",
       "gallery": "https://www.pixiv.net/en/users/51603931",
       "ab": "300 USD",
-      "cutout": "images/ad-018-cut.png"
+      "cutout": "images/ad-018-cut.png",
+      "bidderImg": "",
+      "bidTop": ""
     },
     {
       "key": "ad-004",
@@ -128,7 +132,9 @@ window.SHOP = {
       "thumb": "images/ad-016-thumb.png",
       "gallery": "https://www.pixiv.net/en/users/51603931",
       "ab": "120 USD",
-      "cutout": "images/ad-016-cut.png"
+      "cutout": "images/ad-016-cut.png",
+      "bidderImg": "",
+      "bidTop": ""
     },
     {
       "key": "ad-003",
@@ -156,7 +162,9 @@ window.SHOP = {
       "thumb": "images/ad-015-thumb.png",
       "gallery": "https://x.com/Maridix3",
       "ab": "1500 USD",
-      "cutout": "images/ad-015-cut.png"
+      "cutout": "images/ad-015-cut.png",
+      "bidderImg": "",
+      "bidTop": ""
     },
     {
       "key": "ad-002",
@@ -184,7 +192,9 @@ window.SHOP = {
       "thumb": "images/ad-014-thumb.png",
       "gallery": "https://www.pixiv.net/en/users/51603931",
       "ab": "170 USD",
-      "cutout": "images/ad-014-cut.png"
+      "cutout": "images/ad-014-cut.png",
+      "bidderImg": "",
+      "bidTop": ""
     },
     {
       "key": "ad-001",
@@ -212,7 +222,9 @@ window.SHOP = {
       "featured": false,
       "gallery": "https://x.com/Maridix3",
       "ab": "",
-      "cutout": "images/ad-013-cut.png"
+      "cutout": "images/ad-013-cut.png",
+      "bidderImg": "",
+      "bidTop": ""
     },
     {
       "status": "open",
@@ -235,7 +247,9 @@ window.SHOP = {
       "order": 7,
       "featured": false,
       "fit": "contain",
-      "cutout": "images/ad-019-cut.png"
+      "cutout": "images/ad-019-cut.png",
+      "bidderImg": "",
+      "bidTop": ""
     }
   ]
 };
