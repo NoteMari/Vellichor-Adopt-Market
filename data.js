@@ -71,7 +71,8 @@ window.SHOP = {
       "featured": false,
       "thumb": "images/ad-017-thumb.png",
       "gallery": "https://www.pixiv.net/en/users/51603931",
-      "ab": "140 USD"
+      "ab": "140 USD",
+      "cutout": "images/ad-017-cut.png"
     },
     {
       "key": "ad-006",
@@ -95,10 +96,11 @@ window.SHOP = {
       "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-No.17-[OPEN]-1418822803",
       "end": "",
       "order": 6,
-      "featured": true,
+      "featured": false,
       "thumb": "images/ad-018-thumb.png",
       "gallery": "https://www.pixiv.net/en/users/51603931",
-      "ab": "300 USD"
+      "ab": "300 USD",
+      "cutout": "images/ad-018-cut.png"
     },
     {
       "key": "ad-004",
@@ -125,7 +127,8 @@ window.SHOP = {
       "featured": false,
       "thumb": "images/ad-016-thumb.png",
       "gallery": "https://www.pixiv.net/en/users/51603931",
-      "ab": "120 USD"
+      "ab": "120 USD",
+      "cutout": "images/ad-016-cut.png"
     },
     {
       "key": "ad-003",
@@ -152,7 +155,8 @@ window.SHOP = {
       "featured": false,
       "thumb": "images/ad-015-thumb.png",
       "gallery": "https://x.com/Maridix3",
-      "ab": "1500 USD"
+      "ab": "1500 USD",
+      "cutout": "images/ad-015-cut.png"
     },
     {
       "key": "ad-002",
@@ -179,7 +183,8 @@ window.SHOP = {
       "featured": false,
       "thumb": "images/ad-014-thumb.png",
       "gallery": "https://www.pixiv.net/en/users/51603931",
-      "ab": "170 USD"
+      "ab": "170 USD",
+      "cutout": "images/ad-014-cut.png"
     },
     {
       "key": "ad-001",
@@ -206,7 +211,8 @@ window.SHOP = {
       "order": 1,
       "featured": false,
       "gallery": "https://x.com/Maridix3",
-      "ab": ""
+      "ab": "",
+      "cutout": "images/ad-013-cut.png"
     },
     {
       "status": "open",
@@ -228,7 +234,8 @@ window.SHOP = {
       "name": "Adoptable 019",
       "order": 7,
       "featured": false,
-      "fit": "contain"
+      "fit": "contain",
+      "cutout": "images/ad-019-cut.png"
     }
   ]
 };
