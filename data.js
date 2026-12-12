@@ -74,7 +74,7 @@ window.SHOP = {
       "ab": "140 USD",
       "cutout": "images/ad-017-cut.png",
       "bidderImg": "",
-      "bidTop": "[{\"user\":\"ElinaEriri\",\"avatar\":\"https://a.deviantart.net/avatars-big/e/l/elinaeriri.jpg?2\",\"bid\":\"$100.00 USD\"}]"
+      "bidTop": ""
     },
     {
       "key": "ad-006",
