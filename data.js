@@ -52,9 +52,9 @@ window.SHOP = {
       "name": "Adoptable 017",
       "artist": "Elina",
       "owner": "",
-      "status": "auction",
-      "bid": "$100.00 USD",
-      "bidder": "ElinaEriri",
+      "status": "open",
+      "bid": "",
+      "bidder": "",
       "sb": "80 USD",
       "mi": "5 USD",
       "rewards": "Included with every bid (SB+)\n\n• JPG / PNG\n\n• Uncensored and normal versions\n\nBid $110+\n\n• PSD files\n\nBid $140\n\n• Commercial use allowed\n\n• Can change skin color, costume color, or parts of the design color",
@@ -66,14 +66,14 @@ window.SHOP = {
       "fit": "contain",
       "pos": "50% 50%",
       "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-No.17-[OPEN]-1418822803",
-      "end": "2026-12-14T11:20:15.000Z",
+      "end": "",
       "order": 5,
       "featured": false,
       "thumb": "images/ad-017-thumb.png",
       "gallery": "https://www.pixiv.net/en/users/51603931",
       "ab": "140 USD",
       "cutout": "images/ad-017-cut.png",
-      "bidderImg": "https://a.deviantart.net/avatars-big/e/l/elinaeriri.jpg?2",
+      "bidderImg": "",
       "bidTop": "[{\"user\":\"ElinaEriri\",\"avatar\":\"https://a.deviantart.net/avatars-big/e/l/elinaeriri.jpg?2\",\"bid\":\"$100.00 USD\"}]"
     },
     {
@@ -223,7 +223,7 @@ window.SHOP = {
       "gallery": "https://x.com/Maridix3",
       "ab": "",
       "cutout": "images/ad-013-cut.png",
-      "bidderImg": "",
+      "bidderImg": "https://a.deviantart.net/avatars-big/t/h/thelovinghand.jpg?2",
       "bidTop": ""
     },
     {
