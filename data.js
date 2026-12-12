@@ -52,9 +52,9 @@ window.SHOP = {
       "name": "Adoptable 017",
       "artist": "Elina",
       "owner": "",
-      "status": "open",
-      "bid": "",
-      "bidder": "",
+      "status": "auction",
+      "bid": "$300.00 USD",
+      "bidder": "ElinaEriri",
       "sb": "80 USD",
       "mi": "5 USD",
       "rewards": "Included with every bid (SB+)\n\n• JPG / PNG\n\n• Uncensored and normal versions\n\nBid $110+\n\n• PSD files\n\nBid $140\n\n• Commercial use allowed\n\n• Can change skin color, costume color, or parts of the design color",
@@ -66,15 +66,15 @@ window.SHOP = {
       "fit": "contain",
       "pos": "50% 50%",
       "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-No.17-[OPEN]-1418822803",
-      "end": "",
+      "end": "2026-12-14T17:31:48.000Z",
       "order": 5,
       "featured": false,
       "thumb": "images/ad-017-thumb.png",
       "gallery": "https://www.pixiv.net/en/users/51603931",
       "ab": "140 USD",
       "cutout": "images/ad-017-cut.png",
-      "bidderImg": "",
-      "bidTop": ""
+      "bidderImg": "https://a.deviantart.net/avatars-big/e/l/elinaeriri.jpg?2",
+      "bidTop": "[{\"user\":\"ElinaEriri\",\"avatar\":\"https://a.deviantart.net/avatars-big/e/l/elinaeriri.jpg?2\",\"bid\":\"$300.00 USD\"}]"
     },
     {
       "key": "ad-006",
@@ -250,28 +250,6 @@ window.SHOP = {
       "cutout": "images/ad-019-cut.png",
       "bidderImg": "",
       "bidTop": ""
-    },
-    {
-      "status": "open",
-      "artist": "",
-      "owner": "",
-      "bid": "",
-      "bidder": "",
-      "sb": "100",
-      "ab": "",
-      "mi": "",
-      "rewards": "",
-      "image": "images/ad-020.png",
-      "thumb": "images/ad-020-thumb.png",
-      "gallery": "",
-      "art": "",
-      "end": "",
-      "key": "imxkouals",
-      "code": "AD-020",
-      "name": "Adoptable 020",
-      "order": 8,
-      "featured": false,
-      "cutout": "images/ad-020-cut.png"
     }
   ]
 };
