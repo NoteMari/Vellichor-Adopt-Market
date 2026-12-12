@@ -708,7 +708,7 @@ function bfUndo(){
 $("#bidf").onclick=bfStart;
 
 /* ---------- live update (Firebase) ---------- */
-var DB="https://vellichor-b6814-default-rtdb.asia-southeast1.firebasedatabase.app",APIKEY="AIzaSyAsNTw3TVzaGTYaGYYsGcUf5B7DcIDrQcM";
+var DB="https://vellichor-4c1d3-default-rtdb.asia-southeast1.firebasedatabase.app",APIKEY="AIzaSyAQsxGwDLF1zTsh-ofzijN20uc8E4RJZV8";
 var login=null,loginWait=null,liveTimer=null,livePending=false,liveQueue=Promise.resolve();
 function fbAuth(email,pass){
  return fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+APIKEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email,password:pass,returnSecureToken:true})})
