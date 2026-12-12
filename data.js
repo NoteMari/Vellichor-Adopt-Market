@@ -53,7 +53,7 @@ window.SHOP = {
       "artist": "Elina",
       "owner": "",
       "status": "auction",
-      "bid": "$300.00 USD",
+      "bid": "$110.00 USD",
       "bidder": "ElinaEriri",
       "sb": "80 USD",
       "mi": "5 USD",
@@ -66,7 +66,7 @@ window.SHOP = {
       "fit": "contain",
       "pos": "50% 50%",
       "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-No.17-[OPEN]-1418822803",
-      "end": "2026-12-14T17:31:48.000Z",
+      "end": "2026-12-14T17:33:58.000Z",
       "order": 5,
       "featured": false,
       "thumb": "images/ad-017-thumb.png",
@@ -74,7 +74,7 @@ window.SHOP = {
       "ab": "140 USD",
       "cutout": "images/ad-017-cut.png",
       "bidderImg": "https://a.deviantart.net/avatars-big/e/l/elinaeriri.jpg?2",
-      "bidTop": "[{\"user\":\"ElinaEriri\",\"avatar\":\"https://a.deviantart.net/avatars-big/e/l/elinaeriri.jpg?2\",\"bid\":\"$300.00 USD\"}]"
+      "bidTop": "[{\"user\":\"ElinaEriri\",\"avatar\":\"https://a.deviantart.net/avatars-big/e/l/elinaeriri.jpg?2\",\"bid\":\"$110.00 USD\"}]"
     },
     {
       "key": "ad-006",
