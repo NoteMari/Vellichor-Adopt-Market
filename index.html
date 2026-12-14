@@ -246,24 +246,28 @@ dialog{border-radius:22px}
 @media (prefers-reduced-motion:reduce){.dc-mascot{transition:none}.dc-mascot:hover{transform:none}}
 
 /* ===== v3: top marquee (open adopts only) + page-level scroll on home ===== */
-.mq{--mqw:clamp(150px,12.5vw,200px);position:relative;margin:8px 0 18px;padding:14px 0 6px;background:#fff;border:3px solid color-mix(in srgb,var(--accent) 70%,#fff);border-radius:26px;box-shadow:var(--sh);overflow:hidden}
+.mq{--mqh:clamp(130px,14vw,230px);position:relative;margin:6px 0 14px;padding:0}
+.mq-h{margin:0 0 4px 6px;font:800 20px/1.4 Nunito,"Noto Sans Thai",system-ui,sans-serif;color:var(--accent);letter-spacing:0}
 .mq-vp{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
 .mq-track{display:flex;width:max-content;animation:mqmove var(--dur,40s) linear infinite;will-change:transform}
 @keyframes mqmove{from{transform:translateX(0)}to{transform:translateX(calc(-1 * var(--dist,50%)))}}
-.gallery.mqg{display:flex;flex:none;gap:14px;padding:10px 7px 22px;align-content:normal}
-.mqg .item{flex:0 0 var(--mqw);width:var(--mqw)}
+.gallery.mqg{display:flex;flex:none;gap:16px;padding:10px 8px 16px;align-content:normal}
+.gallery.mqg .item{flex:0 0 auto;width:calc(var(--mqh)*1.8);padding:0;gap:0;background:none;border:0;border-radius:14px;box-shadow:none}
+.gallery.mqg .item .stage{aspect-ratio:1.8/1;border-radius:14px;box-shadow:var(--sh);background:var(--stage)}
+@media (hover:hover){.gallery.mqg .item:hover{transform:none;box-shadow:none}.gallery.mqg .item:hover .stage{transform:translateY(-4px);box-shadow:0 12px 26px rgba(79,58,160,.25)}}
+.gallery.mqg .item .stage{transition:transform .2s ease,box-shadow .2s ease}
 @media (hover:hover){.mq:hover .mq-track{animation-play-state:paused}}
 .mq:focus-within .mq-track{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.mq-track{animation:none}.mq-vp{overflow-x:auto}}
 html.is-home,html.is-home body{height:auto;overflow:visible}
 html.is-home .wrap{height:auto;display:block;overflow:visible;padding:0 clamp(16px,2vw,24px)}
-html.is-home #main{flex:none}
+html.is-home #main{flex:1 1 0;min-width:0}
 html.is-home .home{height:auto;overflow:visible}
 html.is-home .content{flex:none;min-height:0;align-items:flex-start}
 html.is-home .rail{position:sticky;top:12px;align-self:flex-start;max-height:calc(100dvh - 24px);overflow:auto}
 html.is-home footer{display:block;flex:none;text-align:center;padding:18px 0 30px;font-size:13px}
 @media(max-width:860px){html.is-home .rail{position:static;max-height:none}}
-@media(min-width:1721px){html.is-home .dc-wrap{position:absolute}html.is-home .mq{margin-top:58px}}
+@media(min-width:1721px){html.is-home .dc-wrap{position:absolute}}
 </style>
 </head>
 <body>
@@ -379,12 +383,9 @@ function fillArtists(){var s=$("fa"),v=s.value,names=[];items.forEach(function(x
  s.textContent="";[""].concat(names.sort()).forEach(function(a){var o=el("option",null,a||"All artists");o.value=a;s.appendChild(o)});s.value=names.indexOf(v)<0?"":v}
 /* ===== top marquee: open adopts only, right -> left, seamless loop ===== */
 var mqSig="",mqRO=null;
-function mqItem(it,clone){var c=el("div","item");c.dataset.k=it.key;c.setAttribute("role","button");c.tabIndex=clone?-1:0;c.title=it.code+" \u00b7 "+it.artist;
- var st0=stage({image:it.card||it.thumb||it.image,name:it.name,fit:"contain",pos:"50% 50%"},{eager:true});st0.classList.add("port");c.appendChild(st0);
- if(it.cutout){st0.classList.add("pop");c.onpointerenter=function(e){if(e.pointerType!=="touch")popUp(c,st0,it.cutout)};c.onpointerleave=popOff}
- var tx=el("div"),hd=el("div","hd");hd.appendChild(el("h3",null,it.name));hd.appendChild(pill(it));tx.appendChild(hd);
- var rw=el("div","row");rw.appendChild(el("span",null,it.artist||""));if(it.sb)rw.appendChild(el("b",null,it.sb));tx.appendChild(rw);c.appendChild(tx);
- var pick=function(){popOff();homeTop=[0,scrollY];fadeGo(it.key,function(){scrollTo(0,0)})};
+function mqItem(it,clone){var c=el("div","item");c.dataset.k=it.key;c.setAttribute("role","button");c.tabIndex=clone?-1:0;c.title=it.name+" \u00b7 "+it.artist+(it.sb?" \u00b7 "+it.sb:"");c.setAttribute("aria-label",it.name);
+ var st0=stage({image:it.image||it.card||it.thumb,name:it.name,fit:"cover",pos:"50% 50%"},{eager:true});c.appendChild(st0);
+ var pick=function(){homeTop=[0,scrollY];fadeGo(it.key,function(){scrollTo(0,0)})};
  c.onclick=pick;c.onkeydown=function(e){if(e.target===c&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick()}};return c}
 function mqFit(){var box=$("mq"),tr=box.querySelector(".mq-track");if(!tr||box.hidden)return;
  var vp=tr.parentNode,g=tr.firstChild,gw=g.getBoundingClientRect().width;if(!gw)return;
@@ -399,10 +400,10 @@ function renderMarquee(show){var box=$("mq");
  var op=items.filter(function(x){return x.status==="open"}).sort(function(a,b){return b.order-a.order});
  if(!op.length){box.hidden=true;box.textContent="";mqSig="";return}
  box.hidden=false;
- var sig=op.map(function(x){return [x.key,x.name,x.artist,x.sb,x.card||x.thumb||x.image,x.cutout].join("|")}).join("~");
+ var sig=op.map(function(x){return [x.key,x.name,x.artist,x.sb,x.image||x.card].join("|")}).join("~");
  if(sig===mqSig&&box.firstChild){requestAnimationFrame(mqFit);return}
  mqSig=sig;mqList=op;box.textContent="";
- var vp=el("div","mq-vp"),tr=el("div","mq-track"),g=el("div","gallery mqg");mqFill(g,false);tr.appendChild(g);vp.appendChild(tr);box.appendChild(vp);
+ box.appendChild(el("h2","mq-h","Available Adoptables"));var vp=el("div","mq-vp"),tr=el("div","mq-track"),g=el("div","gallery mqg");mqFill(g,false);tr.appendChild(g);vp.appendChild(tr);box.appendChild(vp);
  requestAnimationFrame(mqFit);
  if(!mqRO){addEventListener("resize",function(){clearTimeout(mqRO);mqRO=setTimeout(mqFit,150)});mqRO=1}}
 function render(){fillArtists();clearInterval(tick);
