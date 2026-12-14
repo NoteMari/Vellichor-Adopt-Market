@@ -249,16 +249,13 @@ dialog{border-radius:22px}
 .mq{--mqh:clamp(130px,14vw,230px);position:relative;margin:6px 0 14px;padding:0}
 .mq-h{margin:0 0 4px 6px;font:800 20px/1.4 Nunito,"Noto Sans Thai",system-ui,sans-serif;color:var(--accent);letter-spacing:0}
 .mq-vp{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
-.mq-track{display:flex;width:max-content;animation:mqmove var(--dur,40s) linear infinite;will-change:transform}
-@keyframes mqmove{from{transform:translateX(0)}to{transform:translateX(calc(-1 * var(--dist,50%)))}}
+.mq-track{display:flex;width:max-content;will-change:transform}
+.mq-vp{cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}.mq-vp.drag{cursor:grabbing}.mq img{-webkit-user-drag:none;user-drag:none}
 .gallery.mqg{display:flex;flex:none;gap:16px;padding:10px 8px 16px;align-content:normal}
-.gallery.mqg .item{flex:0 0 auto;width:calc(var(--mqh)*1.8);padding:0;gap:0;background:none;border:0;border-radius:14px;box-shadow:none}
-.gallery.mqg .item .stage{aspect-ratio:1.8/1;border-radius:14px;box-shadow:var(--sh);background:var(--stage)}
+.gallery.mqg .item{flex:0 0 auto;width:calc(var(--mqh)*var(--ar,1.8));padding:0;gap:0;background:none;border:0;border-radius:14px;box-shadow:none}
+.gallery.mqg .item .stage{aspect-ratio:var(--ar,1.8);border-radius:14px;box-shadow:var(--sh);background:var(--stage)}
 @media (hover:hover){.gallery.mqg .item:hover{transform:none;box-shadow:none}.gallery.mqg .item:hover .stage{transform:translateY(-4px);box-shadow:0 12px 26px rgba(79,58,160,.25)}}
 .gallery.mqg .item .stage{transition:transform .2s ease,box-shadow .2s ease}
-@media (hover:hover){.mq:hover .mq-track{animation-play-state:paused}}
-.mq:focus-within .mq-track{animation-play-state:paused}
-@media (prefers-reduced-motion:reduce){.mq-track{animation:none}.mq-vp{overflow-x:auto}}
 html.is-home,html.is-home body{height:auto;overflow:visible}
 html.is-home .wrap{height:auto;display:block;overflow:visible;padding:0 clamp(16px,2vw,24px)}
 html.is-home #main{flex:1 1 0;min-width:0}
@@ -268,6 +265,9 @@ html.is-home .rail{position:sticky;top:12px;align-self:flex-start;max-height:cal
 html.is-home footer{display:block;flex:none;text-align:center;padding:18px 0 30px;font-size:13px}
 @media(max-width:860px){html.is-home .rail{position:static;max-height:none}}
 @media(min-width:1721px){html.is-home .dc-wrap{position:absolute}}
+/* mascot: 10% smaller, pinned to the top-right corner */
+@media(min-width:1100px){header .dc-wrap{position:absolute;top:14px;right:16px;left:auto;width:252px;max-width:none;margin:0;flex-basis:auto;order:0}header .dc-close{display:grid;place-items:center}}
+@media(max-width:1099px){header .dc-wrap{width:min(270px,92vw);max-width:min(270px,92vw)}}
 </style>
 </head>
 <body>
@@ -382,17 +382,35 @@ function match(x){var q=$("q").value.trim().toLowerCase(),a=$("fa").value,lo=Num
 function fillArtists(){var s=$("fa"),v=s.value,names=[];items.forEach(function(x){artistsOf(x).forEach(function(a){if(names.indexOf(a)<0)names.push(a)})});
  s.textContent="";[""].concat(names.sort()).forEach(function(a){var o=el("option",null,a||"All artists");o.value=a;s.appendChild(o)});s.value=names.indexOf(v)<0?"":v}
 /* ===== top marquee: open adopts only, right -> left, seamless loop ===== */
-var mqSig="",mqRO=null;
+var mqSig="",mqRO=null,mqAR={},mqT=null;
+function mqSetAR(k,r){if(mqAR[k]===r)return;mqAR[k]=r;document.querySelectorAll("#mq .item").forEach(function(e){if(e.dataset.k===k)e.style.setProperty("--ar",r)});clearTimeout(mqT);mqT=setTimeout(mqFit,60)}
 function mqItem(it,clone){var c=el("div","item");c.dataset.k=it.key;c.setAttribute("role","button");c.tabIndex=clone?-1:0;c.title=it.name+" \u00b7 "+it.artist+(it.sb?" \u00b7 "+it.sb:"");c.setAttribute("aria-label",it.name);
- var st0=stage({image:it.image||it.card||it.thumb,name:it.name,fit:"cover",pos:"50% 50%"},{eager:true});c.appendChild(st0);
+ var st0=stage({image:it.image||it.card||it.thumb,name:it.name,fit:"contain",pos:"50% 50%"},{eager:true});c.appendChild(st0);
+ if(mqAR[it.key])c.style.setProperty("--ar",mqAR[it.key]);
+ var im0=st0.querySelector("img");if(im0){var fa=function(){if(im0.naturalWidth&&im0.naturalHeight)mqSetAR(it.key,im0.naturalWidth/im0.naturalHeight)};im0.addEventListener("load",fa);if(im0.complete)fa()}
  var pick=function(){homeTop=[0,scrollY];fadeGo(it.key,function(){scrollTo(0,0)})};
  c.onclick=pick;c.onkeydown=function(e){if(e.target===c&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick()}};return c}
+var mqX=0,mqV=55,mqGW=0,mqRaf=0,mqLast=0,mqDrag=null,mqDragged=false;
+function mqBase(){return matchMedia("(prefers-reduced-motion:reduce)").matches?0:55}
+function mqApply(){var tr=document.querySelector("#mq .mq-track");if(!tr||!mqGW)return;mqX=((mqX%mqGW)+mqGW)%mqGW;tr.style.transform="translate3d("+(-mqX)+"px,0,0)"}
+function mqTick(t){mqRaf=requestAnimationFrame(mqTick);var dt=Math.min(.05,(t-mqLast)/1000||0);mqLast=t;if($("mq").hidden||!mqGW)return;
+ if(!mqDrag){var b=mqBase();mqV=b+(mqV-b)*Math.exp(-dt/.8);mqX+=mqV*dt}mqApply()}
+function mqBind(vp){
+ vp.addEventListener("dragstart",function(e){e.preventDefault()});
+ vp.addEventListener("pointerdown",function(e){if(e.pointerType==="mouse"&&e.button!==0)return;mqDragged=false;mqDrag={id:e.pointerId,x:e.clientX,sx:e.clientX,on:false,pts:[[performance.now(),e.clientX]]}});
+ vp.addEventListener("pointermove",function(e){var d=mqDrag;if(!d||e.pointerId!==d.id)return;var dx=e.clientX-d.x;
+  if(!d.on){if(Math.abs(e.clientX-d.sx)<6)return;d.on=true;mqDragged=true;try{vp.setPointerCapture(e.pointerId)}catch(_){}vp.classList.add("drag");dx=0}
+  mqX-=dx;d.x=e.clientX;var n=performance.now();d.pts.push([n,e.clientX]);while(d.pts.length>2&&n-d.pts[0][0]>100)d.pts.shift();mqApply()});
+ var end=function(e){var d=mqDrag;if(!d||e.pointerId!==d.id)return;mqDrag=null;vp.classList.remove("drag");
+  if(d.on){var p=d.pts,a=p[0],b=p[p.length-1],dt=(b[0]-a[0])/1000,v=dt>.01?-(b[1]-a[1])/dt:0;if(performance.now()-b[0]>80)v=0;mqV=Math.max(-5000,Math.min(5000,v))}};
+ vp.addEventListener("pointerup",end);vp.addEventListener("pointercancel",end);
+ vp.addEventListener("click",function(e){if(mqDragged){e.stopPropagation();e.preventDefault();mqDragged=false}},true)}
 function mqFit(){var box=$("mq"),tr=box.querySelector(".mq-track");if(!tr||box.hidden)return;
  var vp=tr.parentNode,g=tr.firstChild,gw=g.getBoundingClientRect().width;if(!gw)return;
  var still=matchMedia("(prefers-reduced-motion:reduce)").matches,need=still?1:Math.max(2,Math.ceil(vp.clientWidth/gw)+1);
  while(tr.children.length>need)tr.lastChild.remove();
  while(tr.children.length<need)tr.appendChild(tr.firstChild.cloneNode(false)),mqFill(tr.lastChild,true);
- tr.style.setProperty("--dist",gw+"px");tr.style.setProperty("--dur",Math.max(8,gw/55)+"s")}
+ mqGW=gw;mqApply()}
 function mqFill(g,clone){g.textContent="";g.setAttribute("aria-hidden",clone?"true":"false");if(!clone)g.removeAttribute("aria-hidden");mqList.forEach(function(it){g.appendChild(mqItem(it,clone))})}
 var mqList=[];
 function renderMarquee(show){var box=$("mq");
@@ -403,8 +421,8 @@ function renderMarquee(show){var box=$("mq");
  var sig=op.map(function(x){return [x.key,x.name,x.artist,x.sb,x.image||x.card].join("|")}).join("~");
  if(sig===mqSig&&box.firstChild){requestAnimationFrame(mqFit);return}
  mqSig=sig;mqList=op;box.textContent="";
- box.appendChild(el("h2","mq-h","Available Adoptables"));var vp=el("div","mq-vp"),tr=el("div","mq-track"),g=el("div","gallery mqg");mqFill(g,false);tr.appendChild(g);vp.appendChild(tr);box.appendChild(vp);
- requestAnimationFrame(mqFit);
+ box.appendChild(el("h2","mq-h","Available Adoptables"));var vp=el("div","mq-vp"),tr=el("div","mq-track"),g=el("div","gallery mqg");mqFill(g,false);tr.appendChild(g);vp.appendChild(tr);box.appendChild(vp);mqBind(vp);
+ requestAnimationFrame(mqFit);if(!mqRaf)mqRaf=requestAnimationFrame(mqTick);
  if(!mqRO){addEventListener("resize",function(){clearTimeout(mqRO);mqRO=setTimeout(mqFit,150)});mqRO=1}}
 function render(){fillArtists();clearInterval(tick);
  $("title").textContent=shop.title;$("tag").textContent=shop.tagline;document.title=shop.title;
