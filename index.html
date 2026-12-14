@@ -389,19 +389,20 @@ function mqItem(it,clone){var c=el("div","item");c.dataset.k=it.key;c.setAttribu
  var im=document.createElement("img");im.decoding="async";im.draggable=false;im.alt=it.name;
  var ok=function(){c.classList.add("rdy");clearTimeout(mqT);mqT=setTimeout(mqFit,60)};
  im.onload=ok;im.onerror=ok;im.src=it.image||it.card||it.thumb;if(im.complete&&im.naturalWidth)ok();c.appendChild(im);
- if(it.cutout){c.onpointerenter=function(e){if(e.pointerType==="touch"||mqFree||mqDrag)return;mqHov=true;popUp(c,im,it.cutout)};c.onpointerleave=function(){mqHov=false;popOff()}}
+ if(it.cutout){c.onpointerenter=function(e){if(e.pointerType==="touch"||mqFree||mqDrag)return;popUp(c,im,it.cutout)};c.onpointerleave=popOff}
  var pick=function(){homeTop=[0,scrollY];fadeGo(it.key,function(){scrollTo(0,0)})};
  c.onclick=pick;c.onkeydown=function(e){if(e.target===c&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick()}};return c}
 var mqHov=false,mqFree=false,mqX=0,mqV=55,mqGW=0,mqRaf=0,mqLast=0,mqDrag=null,mqDragged=false;
 function mqBase(){return matchMedia("(prefers-reduced-motion:reduce)").matches?0:55}
 function mqApply(){var tr=document.querySelector("#mq .mq-track");if(!tr||!mqGW)return;mqX=((mqX%mqGW)+mqGW)%mqGW;tr.style.transform="translate3d("+(-mqX)+"px,0,0)"}
 function mqTick(t){mqRaf=requestAnimationFrame(mqTick);var dt=Math.min(.05,(t-mqLast)/1000||0);mqLast=t;if($("mq").hidden||!mqGW)return;
- if(!mqDrag){if(mqHov)mqV=0;else{var b=mqBase();mqV=b+(mqV-b)*Math.exp(-dt/.8);mqX+=mqV*dt}}mqApply()}
+ if(!mqDrag){var b=mqBase();mqV=b+(mqV-b)*Math.exp(-dt/.8);mqX+=mqV*dt}mqApply();
+ if(popEl&&popCard&&popEl.isConnected&&popEl.style.left&&popCard.closest("#mq")){var l=popCard.getBoundingClientRect().left;if(popEl.dataset.l0==null){popEl.dataset.l0=l;popEl.dataset.x0=parseFloat(popEl.style.left)}popEl.style.left=(+popEl.dataset.x0+l-popEl.dataset.l0)+"px"}}
 function mqBind(vp){
  vp.addEventListener("dragstart",function(e){e.preventDefault()});
  vp.addEventListener("pointerdown",function(e){if(e.pointerType==="mouse"&&e.button!==0)return;mqDragged=false;mqDrag={id:e.pointerId,x:e.clientX,sx:e.clientX,on:false,pts:[[performance.now(),e.clientX]]}});
  vp.addEventListener("pointermove",function(e){var d=mqDrag;if(!d||e.pointerId!==d.id)return;var dx=e.clientX-d.x;
-  if(!d.on){if(Math.abs(e.clientX-d.sx)<6)return;d.on=true;mqDragged=true;mqHov=false;popOff();try{vp.setPointerCapture(e.pointerId)}catch(_){}vp.classList.add("drag");dx=0}
+  if(!d.on){if(Math.abs(e.clientX-d.sx)<6)return;d.on=true;mqDragged=true;popOff();try{vp.setPointerCapture(e.pointerId)}catch(_){}vp.classList.add("drag");dx=0}
   mqX-=dx;d.x=e.clientX;var n=performance.now();d.pts.push([n,e.clientX]);while(d.pts.length>2&&n-d.pts[0][0]>100)d.pts.shift();mqApply()});
  var end=function(e){var d=mqDrag;if(!d||e.pointerId!==d.id)return;mqDrag=null;vp.classList.remove("drag");
   if(d.on){mqFree=true;var p=d.pts,a=p[0],b=p[p.length-1],dt=(b[0]-a[0])/1000,v=dt>.01?-(b[1]-a[1])/dt:0;if(performance.now()-b[0]>80)v=0;mqV=Math.max(-5000,Math.min(5000,v))}};
