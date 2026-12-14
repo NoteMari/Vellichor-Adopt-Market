@@ -254,7 +254,7 @@ dialog{border-radius:22px}
 .gallery.mqg{display:flex;flex:none;gap:16px;padding:10px 8px 16px;align-content:normal}
 .gallery.mqg .item{flex:0 0 auto;width:auto;padding:0;gap:0;background:none;border:0;border-radius:14px;box-shadow:none}
 .gallery.mqg .item:not(.rdy){min-width:calc(var(--mqh)*1.8);height:var(--mqh);background:var(--stage)}
-.gallery.mqg .item img{display:block;height:var(--mqh);width:auto;max-width:none;border-radius:14px;box-shadow:var(--sh);transition:transform .55s cubic-bezier(.22,1,.36,1),box-shadow .45s ease}
+.gallery.mqg .item img{display:block;height:var(--mqh);width:auto;max-width:none;border-radius:14px;box-shadow:var(--sh);transition:transform .55s cubic-bezier(.22,1,.36,1)}
 @media (hover:hover){.gallery.mqg .item:hover{transform:none;box-shadow:none}.gallery.mqg .item:hover img{transform:translateY(-4px);box-shadow:0 12px 26px rgba(79,58,160,.25)}}
 html.is-home,html.is-home body{height:auto;overflow:visible}
 html.is-home .wrap{height:auto;display:block;overflow:visible;padding:0 clamp(16px,2vw,24px)}
@@ -395,26 +395,40 @@ function mqItem(it,clone){var c=el("div","item");c.dataset.k=it.key;c.setAttribu
 var mqHov=false,mqFree=false,mqX=0,mqV=55,mqGW=0,mqRaf=0,mqLast=0,mqDrag=null,mqDragged=false;
 function mqBase(){return matchMedia("(prefers-reduced-motion:reduce)").matches?0:55}
 function mqApply(){var tr=document.querySelector("#mq .mq-track");if(!tr||!mqGW)return;mqX=((mqX%mqGW)+mqGW)%mqGW;tr.style.transform="translate3d("+(-mqX)+"px,0,0)"}
-function mqTick(t){mqRaf=requestAnimationFrame(mqTick);var dt=Math.min(.05,(t-mqLast)/1000||0);mqLast=t;if($("mq").hidden||!mqGW){if(mqPE)mqPopOff();return}
+/* positions are measured once (and again on resize / image load), never inside the frame loop */
+var mqM=null,mqSeen=true,mqWarm={};
+function mqMeasure(){var box=$("mq"),vp=box.querySelector(".mq-vp"),tr=box.querySelector(".mq-track");if(box.hidden||!tr)return null;
+ var t=tr.getBoundingClientRect(),v=vp.getBoundingClientRect(),list=[];
+ tr.querySelectorAll(".item").forEach(function(c){var r=c.getBoundingClientRect();list.push({c:c,x:r.left+r.width/2-t.left})});
+ return mqM={mid:v.left+v.width/2-(t.left+mqX),list:list}}
+function mqWatch(vp,tr){mqM=null;mqSeen=true;
+ if(window.ResizeObserver){var ro=new ResizeObserver(function(){mqM=null});ro.observe(vp);ro.observe(tr)}
+ if(window.IntersectionObserver)new IntersectionObserver(function(a){mqSeen=a[a.length-1].isIntersecting}).observe(vp)}
+function mqWarmUp(src){if(!src||mqWarm[src])return;var p=new Image();mqWarm[src]=p;p.src=src;if(p.decode)p.decode().catch(function(){})}
+function mqTick(t){mqRaf=requestAnimationFrame(mqTick);var dt=Math.min(.05,(t-mqLast)/1000||0);mqLast=t;if($("mq").hidden||!mqGW||!mqSeen){if(mqPE)mqPopOff();return}
  if(!mqDrag){var b=mqBase();mqV=b+(mqV-b)*Math.exp(-dt/.8);mqX+=mqV*dt}mqApply();mqCenterPop();
- if(mqPE&&mqPC&&mqPE.isConnected&&mqPC.closest("#mq")){var rl=mqPC.getBoundingClientRect().left;if(mqPE.dataset.l0==null)mqPE.dataset.l0=rl;mqPE.style.translate=(rl-mqPE.dataset.l0)+"px 0"}}
+ if(mqPE&&mqPE.dataset.x0!=null){var d=+mqPE.dataset.x0-mqX;d-=Math.round(d/mqGW)*mqGW;mqPE.style.translate=d+"px 0"}}
 /* marquee character pop: its own state, independent from the grid-card hover pop */
 var mqPE=null,mqPC=null,mqHold=0;
 addEventListener("resize",function(){mqPopOff()});
 function mqPopOff(soft){var o=mqPE;if(o){if(soft===true&&o.isConnected){o.classList.remove("on");setTimeout(function(){o.remove()},520)}else o.remove()}if(mqPC)mqPC.classList.remove("popping");mqPE=mqPC=null}
 function mqPopUp(c,st,src){mqPopOff();if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
  var im=new Image();im.className="cut";im.alt="";mqPE=im;mqPC=c;
- im.onload=function(){if(mqPE!==im||!c.isConnected)return;
+ var show=function(){if(mqPE!==im||!c.isConnected)return;
   var r=c.getBoundingClientRect(),W=st.offsetWidth,H=st.offsetHeight,ratio=im.naturalHeight/im.naturalWidth,
    base=r.top+12+H*.7,w=Math.min(W*1.75,H*1.1/ratio,400,400/ratio),
    left=Math.max(4,Math.min(document.documentElement.clientWidth-w-4,r.left+r.width/2-w/2));
   im.style.cssText="position:absolute;width:"+w+"px;left:"+(left+scrollX)+"px;top:"+(base-w*ratio+scrollY)+"px";
-  document.body.appendChild(im);void im.offsetWidth;c.classList.add("popping");im.classList.add("on")};
- im.src=src}
+  im.dataset.x0=mqX;document.body.appendChild(im);void im.offsetWidth;c.classList.add("popping");im.classList.add("on")};
+ im.src=src;
+ /* decode off the main path first, so the pop-up does not stutter */
+ if(im.decode)im.decode().then(show,show);else im.onload=show}
 function mqCenterPop(){var box=$("mq"),vp=box.querySelector(".mq-vp");if(box.hidden||!vp)return;
  var want=null;
- if(!mqDrag&&Math.abs(mqV)<400&&performance.now()>mqHold){var vr=vp.getBoundingClientRect(),cx=vr.left+vr.width/2,bd=1e9;
-  box.querySelectorAll(".item").forEach(function(c){var r=c.getBoundingClientRect(),d=Math.abs(r.left+r.width/2-cx);if(d<bd){bd=d;want=c}});
+ if(!mqDrag&&Math.abs(mqV)<400&&performance.now()>mqHold){var m=mqM||mqMeasure();if(!m)return;
+  var x=m.mid+mqX,bd=1e9,bi=-1;
+  for(var i=0;i<m.list.length;i++){var dd=Math.abs(m.list[i].x-x);if(dd<bd){bd=dd;bi=i}}
+  if(bi>=0){want=m.list[bi].c;for(var k=1;k<3;k++){var nx=m.list[(bi+k)%m.list.length];mqWarmUp(nx.c._cut)}}
   if(want&&!want._cut)want=null}
  var cur=mqPC&&mqPC.closest("#mq")?mqPC:null;
  if(!want){if(cur)mqPopOff(true);return}
@@ -425,7 +439,7 @@ function mqBind(vp){
  vp.addEventListener("pointerdown",function(e){if(e.pointerType==="mouse"&&e.button!==0)return;mqDragged=false;mqDrag={id:e.pointerId,x:e.clientX,sx:e.clientX,on:false,pts:[[performance.now(),e.clientX]]}});
  vp.addEventListener("pointermove",function(e){var d=mqDrag;if(!d||e.pointerId!==d.id)return;var dx=e.clientX-d.x;
   if(!d.on){if(Math.abs(e.clientX-d.sx)<6)return;d.on=true;mqDragged=true;mqPopOff(true);try{vp.setPointerCapture(e.pointerId)}catch(_){}vp.classList.add("drag");dx=0}
-  mqX-=dx;d.x=e.clientX;var n=performance.now();d.pts.push([n,e.clientX]);while(d.pts.length>2&&n-d.pts[0][0]>100)d.pts.shift();mqApply()});
+  mqX-=dx;d.x=e.clientX;var n=performance.now();d.pts.push([n,e.clientX]);while(d.pts.length>2&&n-d.pts[0][0]>100)d.pts.shift()});
  var end=function(e){var d=mqDrag;if(!d||e.pointerId!==d.id)return;mqDrag=null;vp.classList.remove("drag");
   if(d.on){mqFree=true;var p=d.pts,a=p[0],b=p[p.length-1],dt=(b[0]-a[0])/1000,v=dt>.01?-(b[1]-a[1])/dt:0;if(performance.now()-b[0]>80)v=0;mqV=Math.max(-5000,Math.min(5000,v))}};
  vp.addEventListener("pointerleave",function(){mqFree=false});vp.addEventListener("pointerup",end);vp.addEventListener("pointercancel",end);
@@ -435,7 +449,7 @@ function mqFit(){var box=$("mq"),tr=box.querySelector(".mq-track");if(!tr||box.h
  var still=matchMedia("(prefers-reduced-motion:reduce)").matches,need=still?1:Math.max(2,Math.ceil(vp.clientWidth/gw)+1);
  while(tr.children.length>need)tr.lastChild.remove();
  while(tr.children.length<need)tr.appendChild(tr.firstChild.cloneNode(false)),mqFill(tr.lastChild,true);
- mqGW=gw;mqApply()}
+ mqGW=gw;mqM=null;mqApply()}
 function mqFill(g,clone){g.textContent="";g.setAttribute("aria-hidden",clone?"true":"false");if(!clone)g.removeAttribute("aria-hidden");mqList.forEach(function(it){g.appendChild(mqItem(it,clone))})}
 var mqList=[];
 function renderMarquee(show){var box=$("mq");
@@ -446,7 +460,7 @@ function renderMarquee(show){var box=$("mq");
  var sig=op.map(function(x){return [x.key,x.name,x.artist,x.sb,x.image||x.card].join("|")}).join("~");
  if(sig===mqSig&&box.firstChild){requestAnimationFrame(mqFit);return}
  mqSig=sig;mqList=op;box.textContent="";
- box.appendChild(el("h2","mq-h","Available Adoptables"));var vp=el("div","mq-vp"),tr=el("div","mq-track"),g=el("div","gallery mqg");mqFill(g,false);tr.appendChild(g);vp.appendChild(tr);box.appendChild(vp);mqBind(vp);
+ box.appendChild(el("h2","mq-h","Available Adoptables"));var vp=el("div","mq-vp"),tr=el("div","mq-track"),g=el("div","gallery mqg");mqFill(g,false);tr.appendChild(g);vp.appendChild(tr);box.appendChild(vp);mqBind(vp);mqWatch(vp,tr);
  requestAnimationFrame(mqFit);if(!mqRaf)mqRaf=requestAnimationFrame(mqTick);
  if(!mqRO){addEventListener("resize",function(){clearTimeout(mqRO);mqRO=setTimeout(mqFit,150)});mqRO=1}}
 function render(){fillArtists();clearInterval(tick);
