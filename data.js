@@ -180,9 +180,9 @@ window.SHOP = {
       "name": "Adoptable 014",
       "artist": "Elina",
       "owner": "",
-      "status": "open",
-      "bid": "",
-      "bidder": "",
+      "status": "auction",
+      "bid": "$100.00 USD",
+      "bidder": "エリナ - Elina",
       "sb": "90 USD",
       "mi": "5 USD",
       "rewards": "Included with every bid (SB+)\n\n• JPG / PNG\n\n• Uncensored and normal versions\n\nBid $120+\n\n• PSD files\n\nBid $170\n\n• Commercial use allowed\n\n• Can change skin color, costume color, or parts of the design color",
@@ -194,15 +194,15 @@ window.SHOP = {
       "fit": "contain",
       "pos": "50% 50%",
       "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-No.14-[OPEN]-1417301935",
-      "end": "",
+      "end": "2026-12-16T13:19:56.721Z",
       "order": 2,
       "featured": false,
       "thumb": "images/ad-014-thumb.webp",
       "gallery": "https://www.pixiv.net/en/users/51603931",
       "ab": "170 USD",
       "cutout": "images/ad-014-cut.webp",
-      "bidderImg": "",
-      "bidTop": "",
+      "bidderImg": "https://cdn.discordapp.com/avatars/231853520456777728/790cb3e9b660f632a9fd22c3be5ddb6b.png?size=64",
+      "bidTop": "[{\"user\":\"エリナ - Elina\",\"avatar\":\"https://cdn.discordapp.com/avatars/231853520456777728/790cb3e9b660f632a9fd22c3be5ddb6b.png?size=64\",\"bid\":\"$100.00 USD\"}]",
       "card": "images/ad-014-card.webp",
       "mini": "images/ad-014-mini.webp"
     },
@@ -287,7 +287,9 @@ window.SHOP = {
       "featured": false,
       "card": "images/ad-020-card.webp",
       "mini": "images/ad-020-mini.webp",
-      "cutout": "images/ad-020-cut.webp"
+      "cutout": "images/ad-020-cut.webp",
+      "bidderImg": "",
+      "bidTop": ""
     }
   ]
 };
