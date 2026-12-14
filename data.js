@@ -181,7 +181,7 @@ window.SHOP = {
       "artist": "Elina",
       "owner": "",
       "status": "auction",
-      "bid": "$120.00 USD",
+      "bid": "$130.00 USD",
       "bidder": "エリナ - Elina",
       "sb": "90 USD",
       "mi": "5 USD",
@@ -202,7 +202,7 @@ window.SHOP = {
       "ab": "170 USD",
       "cutout": "images/ad-014-cut.webp",
       "bidderImg": "https://cdn.discordapp.com/avatars/231853520456777728/790cb3e9b660f632a9fd22c3be5ddb6b.png?size=64",
-      "bidTop": "[{\"user\":\"エリナ - Elina\",\"avatar\":\"https://cdn.discordapp.com/avatars/231853520456777728/790cb3e9b660f632a9fd22c3be5ddb6b.png?size=64\",\"bid\":\"$120.00 USD\"},{\"user\":\"ElinaEriri\",\"avatar\":\"https://a.deviantart.net/avatars-big/e/l/elinaeriri.jpg?2\",\"bid\":\"$110.00 USD\"}]",
+      "bidTop": "[{\"user\":\"エリナ - Elina\",\"avatar\":\"https://cdn.discordapp.com/avatars/231853520456777728/790cb3e9b660f632a9fd22c3be5ddb6b.png?size=64\",\"bid\":\"$130.00 USD\"},{\"user\":\"ElinaEriri\",\"avatar\":\"https://a.deviantart.net/avatars-big/e/l/elinaeriri.jpg?2\",\"bid\":\"$110.00 USD\"}]",
       "card": "images/ad-014-card.webp",
       "mini": "images/ad-014-mini.webp"
     },
