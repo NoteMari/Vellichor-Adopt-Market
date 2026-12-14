@@ -396,9 +396,8 @@ var mqHov=false,mqFree=false,mqX=0,mqV=55,mqGW=0,mqRaf=0,mqLast=0,mqDrag=null,mq
 function mqBase(){return matchMedia("(prefers-reduced-motion:reduce)").matches?0:55}
 function mqApply(){var tr=document.querySelector("#mq .mq-track");if(!tr||!mqGW)return;mqX=((mqX%mqGW)+mqGW)%mqGW;tr.style.transform="translate3d("+(-mqX)+"px,0,0)"}
 function mqTick(t){mqRaf=requestAnimationFrame(mqTick);var dt=Math.min(.05,(t-mqLast)/1000||0);mqLast=t;if($("mq").hidden||!mqGW)return;
- if(!mqDrag){var b=mqBase();mqV=b+(mqV-b)*Math.exp(-dt/.8);mqX+=mqV*dt}mqApply();
- if(popEl&&popCard&&popEl.isConnected&&popEl.style.left&&popCard.closest("#mq")){var l=popCard.getBoundingClientRect().left;if(popEl.dataset.l0==null){popEl.dataset.l0=l;popEl.dataset.x0=parseFloat(popEl.style.left)}popEl.style.left=(+popEl.dataset.x0+l-popEl.dataset.l0)+"px"}
- mqCenterPop()}
+ if(!mqDrag){var b=mqBase();mqV=b+(mqV-b)*Math.exp(-dt/.8);mqX+=mqV*dt}mqApply();mqCenterPop();
+ if(popEl&&popCard&&popEl.isConnected&&popCard.closest("#mq")){var l=popCard.getBoundingClientRect().left;if(popEl.dataset.l0==null)popEl.dataset.l0=l;popEl.style.translate=(l-popEl.dataset.l0)+"px 0"}}
 var mqHold=0;addEventListener("scroll",function(){mqHold=performance.now()+300},true);
 function mqCenterPop(){var box=$("mq"),vp=box.querySelector(".mq-vp");if(box.hidden||!vp)return;
  var want=null;
@@ -407,7 +406,7 @@ function mqCenterPop(){var box=$("mq"),vp=box.querySelector(".mq-vp");if(box.hid
   if(want&&!want._cut)want=null}
  var cur=popCard&&popCard.closest&&popCard.closest("#mq")?popCard:null;
  if(!want){if(cur)popOff(true);return}
- if(cur&&cur.dataset.k===want.dataset.k){if(cur!==want&&popEl){cur.classList.remove("popping");want.classList.add("popping");popCard=want;popEl.dataset.l0=want.getBoundingClientRect().left;popEl.dataset.x0=parseFloat(popEl.style.left)}return}
+ if(cur&&cur.dataset.k===want.dataset.k){if(cur!==want&&popEl){cur.classList.remove("popping");want.classList.add("popping");popCard=want}return}
  popOff(true);popUp(want,want._im,want._cut,true)}
 function mqBind(vp){
  vp.addEventListener("dragstart",function(e){e.preventDefault()});
