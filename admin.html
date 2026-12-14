@@ -664,14 +664,19 @@ function dcMerge(cm,dm,owners){
  var ps=(dm||[]).map(function(m){return{id:"d"+m.mid,user:m.user,avatar:m.avatar,iso:m.iso,text:m.text,indent:ind,src:"discord",mid:m.mid,relayed:!!m.relayed}});
  out.splice.apply(out,[base+1,0].concat(ps));
  return out}
+var dcGetWait={};
+window.addEventListener("message",function(e){var d=e.data;if(e.source!==window||!d||d.vlc!==1||d.dir!=="toPage"||d.type!=="DCGET_RESULT")return;var f=dcGetWait[d.id];if(f){delete dcGetWait[d.id];f(d)}});
+function dcGet(thread,before,tok){return new Promise(function(ok){var id="g"+Date.now()+Math.random().toString(36).slice(2,6);dcGetWait[id]=ok;bfPost({type:"DCGET",id:id,thread:thread,before:before,token:tok});
+ setTimeout(function(){if(dcGetWait[id]){delete dcGetWait[id];ok({status:0,error:"extension ไม่ตอบ"})}},30000)})}
 function dcReadThread(thread){
+ if(!verGE(bfExtVer,"0.4.1"))return Promise.reject({http:0,old:1});
  var tok=dcReaderTok(),out=[],before="",pages=0;
  function page(){
-  var url="https://discord.com/api/v10/channels/"+encodeURIComponent(thread)+"/messages?limit=100"+(before?"&before="+before:"");
-  return fetch(url,{headers:{Authorization:"Bot "+tok}}).then(function(r){
-   if(r.status===429)return r.json().then(function(j){return new Promise(function(ok){setTimeout(ok,Math.ceil((j.retry_after||1)*1000)+200)}).then(page)});
-   if(!r.ok)throw{http:r.status};
-   return r.json().then(function(arr){arr.forEach(function(m){out.push(m)});pages++;if(arr.length===100&&pages<10){before=arr[arr.length-1].id;return page()}})})}
+  return dcGet(thread,before,tok).then(function(r){
+   if(r.status===429)return new Promise(function(ok){setTimeout(ok,Math.ceil((r.retry||1)*1000)+200)}).then(page);
+   if(r.status!==200||!Array.isArray(r.data))throw{http:r.status,msg:r.error};
+   r.data.forEach(function(m){out.push(m)});pages++;
+   if(r.data.length===100&&pages<10){before=r.data[r.data.length-1].id;return page()}})}
  return page().then(function(){return out})}
 function dcMsgs(raw){
  var empty=0,list=raw.filter(function(m){return(m.type===0||m.type===19)&&!m.webhook_id&&!(m.author&&m.author.bot)}).map(function(m){
@@ -687,7 +692,7 @@ function dcGatherAll(run){
   chain=chain.then(function(){bfRowSet(x.key,"กำลังอ่านข้อความจาก Discord…");return dcReadThread(th)}).then(function(raw){
    var r=dcMsgs(raw);run.dc[x.key]=r.list;
    if(r.empty&&!r.list.length)run.dcWarn[x.key]="อ่านข้อความ Discord ได้แต่เนื้อหาว่าง — เปิด Message Content Intent ของบอทอ่านใน Developer Portal"
-  },function(e){run.dcWarn[x.key]="อ่าน Discord ไม่สำเร็จ: "+(e&&e.http===401?"token ไม่ถูกต้อง":e&&e.http===403?"บอทอ่านโพสต์นี้ไม่ได้ (ต้องมีสิทธิ์ View Channel + Read Message History)":e&&e.http===404?"ไม่พบโพสต์ (ถูกลบ?)":e&&e.http?"HTTP "+e.http:"เชื่อมต่อไม่ได้")})});
+  },function(e){run.dcWarn[x.key]="อ่าน Discord ไม่สำเร็จ: "+(e&&e.http===401?"token ไม่ถูกต้อง":e&&e.http===403?"บอทอ่านโพสต์นี้ไม่ได้ (ต้องมีสิทธิ์ View Channel + Read Message History)":e&&e.http===404?"ไม่พบโพสต์ (ถูกลบ?)":e&&e.old?"ต้องใช้ extension 0.4.1 — Reload extension แล้วรีเฟรชหน้านี้":e&&e.http?"HTTP "+e.http:"เชื่อมต่อไม่ได้"+(e&&e.msg?" ("+e.msg+")":""))})});
  return chain}
 window.addEventListener("message",function(e){var d=e.data;if(e.source!==window||!d||d.vlc!==1||d.dir!=="toPage"||d.type!=="REPLY_RESULT")return;var f=dcReplyWait[d.id];if(f){delete dcReplyWait[d.id];f(d)}});
 function dcReply(url,text,post){return new Promise(function(ok){var id="r"+Date.now()+Math.random().toString(36).slice(2,6);dcReplyWait[id]=ok;bfPost({type:"REPLY",id:id,url:url,text:text,post:post===true});
