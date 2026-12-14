@@ -405,17 +405,21 @@ function mqWatch(vp,tr){mqM=null;mqSeen=true;
  if(window.ResizeObserver){var ro=new ResizeObserver(function(){mqM=null});ro.observe(vp);ro.observe(tr)}
  if(window.IntersectionObserver)new IntersectionObserver(function(a){mqSeen=a[a.length-1].isIntersecting}).observe(vp)}
 function mqWarmUp(src){if(!src||mqWarm[src])return;var p=new Image();mqWarm[src]=p;p.src=src;if(p.decode)p.decode().catch(function(){})}
-var mqTo=null,mqNear=false,mqStay=0,mqSettled=false;
+var mqTw=null,mqTo=null,mqNear=false,mqStay=0,mqSettled=false;
 function mqStep(){return innerWidth<=700&&mqBase()>0}
 function mqPick(near){var m=mqM||mqMeasure();if(!m)return null;var best=null,bd=1e9;
  m.list.forEach(function(it){var d=it.x-m.mid-mqX;d-=Math.round(d/mqGW)*mqGW;if(!near&&d<=2)d+=mqGW;if(Math.abs(d)<bd){bd=Math.abs(d);best=it.x-m.mid}});
  return best}
-function mqGlide(dt){if(mqTo===null){mqTo=mqPick(mqNear);mqNear=false;mqStay=0;if(mqTo===null)return}
- var d=mqTo-mqX;d-=Math.round(d/mqGW)*mqGW;
- if(Math.abs(d)<.5){mqX+=d;mqSettled=true;mqStay+=dt;if(mqStay>3.5){mqTo=null;mqSettled=false}}
- else{mqSettled=false;mqX+=d*(1-Math.exp(-dt/.16))}}
+function mqGlide(dt){var auto=false;
+ if(mqTo===null){auto=!mqNear;mqTo=mqPick(mqNear);mqNear=false;mqTw=null;if(mqTo===null)return}
+ if(!mqTw||mqTw.to!==mqTo){var d=mqTo-mqX;d-=Math.round(d/mqGW)*mqGW;
+  /* auto: wait for the character to fade, then ease in and out; after a swipe: ease out only */
+  mqTw={to:mqTo,from:mqX,d:d,t:auto?-.45:0,dur:auto?1.5:.7,auto:auto};mqStay=0;mqSettled=false}
+ var w=mqTw;
+ if(w.t<w.dur){w.t+=dt;var p=Math.max(0,Math.min(1,w.t/w.dur));p=w.auto?.5-.5*Math.cos(Math.PI*p):1-Math.pow(1-p,3);mqX=w.from+w.d*p;mqSettled=w.t>=w.dur}
+ else{mqSettled=true;mqStay+=dt;if(mqStay>3.5){mqTo=null;mqSettled=false}}}
 function mqTick(t){mqRaf=requestAnimationFrame(mqTick);var dt=Math.min(.05,(t-mqLast)/1000||0);mqLast=t;if($("mq").hidden||!mqGW||!mqSeen){if(mqPE)mqPopOff();return}
- if(mqDrag&&mqDrag.on){mqTo=null;mqNear=true;mqSettled=false}
+ if(mqDrag&&mqDrag.on){mqTw=null;mqTo=null;mqNear=true;mqSettled=false}
  else if(!mqDrag){if(mqStep())mqGlide(dt);else{var b=mqBase();mqV=b+(mqV-b)*Math.exp(-dt/.8);mqX+=mqV*dt}}mqApply();mqCenterPop();
  if(mqPE&&mqPE.dataset.x0!=null){var d=+mqPE.dataset.x0-mqX;d-=Math.round(d/mqGW)*mqGW;mqPE.style.translate=d+"px 0"}}
 /* marquee character pop: its own state, independent from the grid-card hover pop */
