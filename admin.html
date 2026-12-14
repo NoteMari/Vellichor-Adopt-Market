@@ -739,6 +739,56 @@ function bfRelayShow(pend){
   dn.onclick=function(){dcRelayedSet(p.b.mid);r.remove()};
   bar.appendChild(fill);bar.appendChild(cp);bar.appendChild(dn);r.appendChild(bar);r.appendChild(m);bfRelEl.appendChild(r)})}
 
+
+/* ---------- DA bids -> Discord thread (webhook), v-new ---------- */
+var DDA="vellichor-da-relayed",bfDaEl=null,bfDaPosting=false;
+function dcDaDone(){try{return JSON.parse(localStorage.getItem(DDA)||"{}")||{}}catch(e){return{}}}
+function dcDaMark(k){var a=dcDaDone();a[k]=1;try{localStorage.setItem(DDA,JSON.stringify(a))}catch(e){}}
+function dcDaKey(it,b){return"da|"+it.key+"|"+dlc(b.user)+"|"+b.v}
+function dcMdEsc(s){return String(s||"").replace(/([\\*_~`|>#\[\]])/g,"\\$1")}
+function dcDaText(it,b){return"Bid "+BidLogic.fmtMoney(b.v,it.sb)+" - "+dcMdEsc(b.user)+" (from DA)"}
+function dcDaPost(it,b){
+ var rec=dcSentAll()[it.key];if(!rec||!rec.thread)return Promise.reject(new Error("ยังไม่ได้ผูกโพสต์ Discord ของชุดนี้"));
+ var h=dcHook(rec.room);if(!h)return Promise.reject(new Error("ยังไม่ได้ตั้งค่า webhook ของห้อง "+dcRoomName(rec.room)+" (แท็บ “ตรวจ & Publish”)"));
+ return dcFetch(h.base+"?thread_id="+encodeURIComponent(rec.thread),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:dcDaText(it,b),allowed_mentions:{parse:[]}})})}
+function dcDaTodo(pend){
+ var done=dcDaDone(),sent=dcSentAll();
+ return pend.filter(function(p){var rec=sent[p.it.key];
+  if(!rec||!rec.thread||done[dcDaKey(p.it,p.b)])return false;
+  return !isNaN(p.b.t)&&p.b.t>=(+rec.at||0)-60000})}
+function bfDaShow(pend){
+ if(!bfRelEl)return;
+ if(!bfDaEl||!bfDaEl.isConnected){bfDaEl=el("div");bfRelEl.parentNode.insertBefore(bfDaEl,bfRelEl.nextSibling)}
+ bfDaEl.textContent="";
+ var ok=dcDaTodo(pend);if(!ok.length)return;
+ var h=el("b","","ส่งต่อ bid จาก DA ไป Discord ("+ok.length+")");h.style.cssText="display:block;margin-top:14px";bfDaEl.appendChild(h);
+ bfDaEl.appendChild(el("p","hint","จะโพสต์ลงโพสต์ (thread) ของงานนั้นใน Discord ผ่าน webhook · นับเฉพาะ bid ที่เข้ามาหลังสร้าง/ผูกโพสต์ Discord · เปิดสวิตช์ “ส่งไป Discord อัตโนมัติ” ถ้าไม่อยากกดเอง"));
+ var all=el("button","btn sm pri","ส่งทั้งหมดไป Discord");all.type="button";all.style.marginTop="4px";bfDaEl.appendChild(all);
+ var btns=[];
+ ok.forEach(function(p){
+  var text=dcDaText(p.it,p.b),r=el("div");r.style.cssText="border-top:1px solid rgba(128,128,128,.3);padding:8px 0";
+  r.appendChild(el("div",null,(p.it.code||"")+" "+(p.it.name||"")));
+  var t=el("code",null,text);t.style.cssText="display:block;margin:4px 0;word-break:break-word";r.appendChild(t);
+  var bar=el("div");bar.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+  var go=el("button","btn sm","ส่งไป Discord"),dn=el("button","btn sm","ส่งแล้ว (ซ่อน)");go.type=dn.type="button";
+  var m=el("p","hint");m.style.margin="4px 0 0";
+  function send(){go.disabled=true;m.style.color="";m.textContent="กำลังส่ง…";
+   return dcDaPost(p.it,p.b).then(function(){dcDaMark(dcDaKey(p.it,p.b));r.remove()},function(e){m.style.color="var(--danger,#b00)";m.textContent="ส่งไม่สำเร็จ: "+dcErr(e);go.disabled=false})}
+  go.onclick=send;btns.push(send);
+  dn.onclick=function(){dcDaMark(dcDaKey(p.it,p.b));r.remove()};
+  bar.appendChild(go);bar.appendChild(dn);r.appendChild(bar);r.appendChild(m);bfDaEl.appendChild(r)});
+ all.onclick=function(){all.disabled=true;var c=Promise.resolve();btns.forEach(function(f){c=c.then(f).then(function(){return new Promise(function(x){setTimeout(x,1200)})})});c.then(function(){all.disabled=false})}}
+function bfDaAutoRun(pend){
+ if(!BF.autoDc||bfDaPosting)return;
+ var todo=dcDaTodo(pend);if(!todo.length)return;
+ bfDaPosting=true;var chain=Promise.resolve(),okN=0,failN=0,lastErr="";
+ todo.forEach(function(p){chain=chain.then(function(){
+  if(!BF.autoDc)return;
+  return dcDaPost(p.it,p.b).then(function(){dcDaMark(dcDaKey(p.it,p.b));okN++},function(e){failN++;lastErr=dcErr(e)}).then(function(){return new Promise(function(x){setTimeout(x,1200)})})})});
+ function end(){bfDaPosting=false;bfDaShow(pend);
+  if(okN||failN)bfMsg("ส่ง bid จาก DA ไป Discord แล้ว "+okN+" รายการ"+(failN?" · ไม่สำเร็จ "+failN+": "+lastErr:""),failN>0)}
+ chain.then(end,end)}
+
 /* ---------- shell ---------- */
 function render(){
  var tb=$("#tabs");tb.textContent="";
@@ -866,7 +916,7 @@ var BidLogic=(function(){
 
 /* ---------- DA bid fetcher UI (needs the "Vellichor Bid Fetcher" Chrome extension) ---------- */
 var BKEY="vellichor-bidfetch";
-var BF=(function(){var d={owners:"Vellichor-Adopt",hours:48,auto:true,every:0,autoPost:false,locks:{},last:null};try{var o=JSON.parse(localStorage.getItem(BKEY)||"{}");Object.keys(d).forEach(function(k){if(o[k]!=null)d[k]=o[k]})}catch(e){}return d})();
+var BF=(function(){var d={owners:"Vellichor-Adopt",hours:48,auto:true,every:0,autoPost:false,autoDc:false,locks:{},last:null};try{var o=JSON.parse(localStorage.getItem(BKEY)||"{}");Object.keys(d).forEach(function(k){if(o[k]!=null)d[k]=o[k]})}catch(e){}return d})();
 function bfSave(){try{localStorage.setItem(BKEY,JSON.stringify(BF))}catch(e){}}
 var bfRelEl=null,bfRun=null,bfBox=null,bfMsgEl=null,bfListEl=null,bfStopB=null,bfUndoB=null,bfRows={};
 var bfStatTx=null,bfExtVer="",bfPosting=false,bfAutoRun=false,bfAutoT=null,bfNext=0,bfLastTick=0,bfPendN=0,bfLastWarn="",bfStatEl=null;
@@ -878,9 +928,13 @@ function bfStatRender(){
   var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!BF.autoPost;cb.style.marginRight="4px";
   cb.onchange=function(){if(cb.checked&&!confirm("เปิดโพสต์ลง DA อัตโนมัติ?\n\nระบบจะโพสต์คอมเมนต์ในชื่อบัญชีร้านใต้ BID HERE เองทุกครั้งที่มี bid จาก Discord ที่ผ่านเงื่อนไขและยังไม่ได้ลง DA")){cb.checked=false;return}BF.autoPost=cb.checked;bfSave();bfStatRender()};
   lb.appendChild(cb);lb.appendChild(document.createTextNode("โพสต์ลง DA อัตโนมัติ"));
+  var lb2=document.createElement("label");lb2.style.cssText="cursor:pointer;margin-right:8px";lb2.title="เมื่อเปิด: หลังดึงยอดแต่ละรอบ ระบบจะส่งข้อความ “Bid … - ชื่อ (from DA)” ลงโพสต์ Discord ของงานนั้นผ่าน webhook เอง (ต้องผูกโพสต์ Discord ไว้แล้ว)";
+  var cb2=document.createElement("input");cb2.type="checkbox";cb2.checked=!!BF.autoDc;cb2.style.marginRight="4px";
+  cb2.onchange=function(){if(cb2.checked&&!confirm("เปิดส่ง bid จาก DA ไป Discord อัตโนมัติ?\n\nระบบจะโพสต์ข้อความ bid ลงโพสต์ Discord ของงานนั้นเองทุกครั้งที่มี bid ใหม่บน DA ที่ยังไม่ได้ส่ง")){cb2.checked=false;return}BF.autoDc=cb2.checked;bfSave();bfStatRender()};
+  lb2.appendChild(cb2);lb2.appendChild(document.createTextNode("ส่งไป Discord อัตโนมัติ"));
   bfStatTx=document.createElement("span");bfStatTx.style.cursor="pointer";bfStatTx.title="คลิกเพื่อเปิดหน้าต่างดึงยอด bid";
   bfStatTx.onclick=function(){if(BF.every>0&&!login){signIn().then(bfStatRender,bfStatRender);return}bfShow()};
-  bfStatEl.appendChild(lb);bfStatEl.appendChild(bfStatTx);b.parentNode.insertBefore(bfStatEl,b.nextSibling)}
+  bfStatEl.appendChild(lb);bfStatEl.appendChild(lb2);bfStatEl.appendChild(bfStatTx);b.parentNode.insertBefore(bfStatEl,b.nextSibling)}
  if(!(BF.every>0)){bfStatTx.textContent="";return}
  bfStatTx.textContent="⏱ ดึงอัตโนมัติทุก "+BF.every+" นาที · ล่าสุด "+bfHM(bfLastTick)+" · ถัดไป "+bfHM(bfNext)+(bfPendN?" · มี "+bfPendN+" bid จาก Discord รอส่งต่อ DA":"")+(!login?" · ⚠ ยังไม่ได้ login Firebase — คลิกที่นี่เพื่อ login (ไม่งั้นเว็บสดจะไม่อัปเดต)":"")+(bfLastWarn?" · ⚠ "+bfLastWarn.slice(0,80):"");
  bfStatTx.style.color=(bfLastWarn||!login)?"var(--danger,#b00)":""}
@@ -937,7 +991,7 @@ function bfShow(silent){
 function bfStart(silent){
  silent=silent===true;bfAutoRun=silent;
  if(bfRun&&!bfRun.done){if(!silent)bfShow();return}
- bfShow(silent);bfListEl.textContent="";bfRelEl.textContent="";bfRows={};
+ bfShow(silent);bfListEl.textContent="";bfRelEl.textContent="";if(bfDaEl)bfDaEl.textContent="";bfRows={};
  var items=S.items.filter(function(it){return(it.status==="open"||it.status==="auction"||(it.status==="sold"&&!String(it.owner||"").trim()))&&/^https:\/\/(www\.)?deviantart\.com\//i.test(String(it.art||"").trim())});
  if(!items.length){bfMsg("ไม่มีชุดที่ต้องดึง (Open / On auction / Sold ที่ยังไม่มีเจ้าของ) ที่มีลิงก์ DeviantArt",true);return}
  bfMsg("กำลังตรวจ extension…");
@@ -960,7 +1014,7 @@ function bfFinish(){
  bfMsg("อ่านข้อมูลจาก DA เสร็จแล้ว — กำลังรวมกับ Discord…");
  dcGatherAll(bfRun).then(bfFinish2,bfFinish2)}
 function bfFinish2(){
- bfRun.done=true;var pend=[];
+ bfRun.done=true;var pend=[],pendDa=[];
  var owners=String(BF.owners||"").split(/[,\s]+/).filter(Boolean),changes=[],fail=0,skipped=0,review=0;
  bfRun.list.forEach(function(x){
   var it=bfItem(x.key),g=bfRun.got[x.key];if(!it)return;
@@ -968,12 +1022,12 @@ function bfFinish2(){
   var notes=[],idn=(x.url.match(/-(\d+)\/?(?:[?#].*)?$/)||[])[1];
   if(idn&&g.comments.every(function(c){return c.itemid&&c.itemid!==idn})){fail++;bfRowSet(x.key,"คอมเมนต์ที่อ่านได้ไม่ตรงกับงานนี้ — ข้าม");return}
   var cmL=dcMerge(g.comments,bfRun.dc&&bfRun.dc[x.key],owners),a=BidLogic.analyse(it,cmL,{owners:owners,hours:BF.hours,now:Date.now()}),d=BidLogic.decide(it,a,!!BF.locks[it.key]),keys=Object.keys(d.set);
-  notes=d.notes.slice();if(bfRun.dcWarn&&bfRun.dcWarn[x.key])notes.push(bfRun.dcWarn[x.key]);(a.bids||[]).forEach(function(b){if(b.src==="discord"&&!b.relayed)pend.push({key:it.key,it:it,b:b})});if(keys.length&&d.est&&d.set.end)notes.push("เวลาปิดเป็นประมาณการ (เจ้าของยังไม่ประกาศ)");
+  notes=d.notes.slice();if(bfRun.dcWarn&&bfRun.dcWarn[x.key])notes.push(bfRun.dcWarn[x.key]);(a.bids||[]).forEach(function(b){if(b.src==="discord"&&!b.relayed)pend.push({key:it.key,it:it,b:b});if(!b.src)pendDa.push({key:it.key,it:it,b:b})});if(keys.length&&d.est&&d.set.end)notes.push("เวลาปิดเป็นประมาณการ (เจ้าของยังไม่ประกาศ)");
   if(notes.length)review++;
   if(keys.length){var prev={};keys.forEach(function(k){prev[k]=it[k]});keys.forEach(function(k){it[k]=d.set[k]});changes.push({key:it.key,code:it.code,prev:prev})}
   var cur=a.found&&a.bid!=null?it.bid+" · "+it.bidder:"";
   bfRowSet(x.key,d.sum+(cur&&!keys.length?" ("+cur+")":"")+(a.end&&a.found?" · ปิด "+bfDate(a.end):""),notes)});
- bfRelayShow(pend);bfAutoPostRun(pend);
+ bfRelayShow(pend);bfAutoPostRun(pend);bfDaShow(pendDa);bfDaAutoRun(pendDa);
  var sum=changes.length+" ชุดมีการเปลี่ยนแปลง"+(fail?" · อ่านไม่สำเร็จ "+fail:"")+(review?" · มี "+review+" ชุดที่ควรตรวจ":"");
  if(!changes.length){bfMsg("เสร็จแล้ว — "+sum,fail>0);return}
  BF.last={ts:Date.now(),changes:changes};bfSave();bfUndoB.disabled=false;changed();if(!(bfAutoRun&&/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"")))render();
