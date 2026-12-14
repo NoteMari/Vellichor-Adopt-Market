@@ -397,22 +397,34 @@ function mqBase(){return matchMedia("(prefers-reduced-motion:reduce)").matches?0
 function mqApply(){var tr=document.querySelector("#mq .mq-track");if(!tr||!mqGW)return;mqX=((mqX%mqGW)+mqGW)%mqGW;tr.style.transform="translate3d("+(-mqX)+"px,0,0)"}
 function mqTick(t){mqRaf=requestAnimationFrame(mqTick);var dt=Math.min(.05,(t-mqLast)/1000||0);mqLast=t;if($("mq").hidden||!mqGW)return;
  if(!mqDrag){var b=mqBase();mqV=b+(mqV-b)*Math.exp(-dt/.8);mqX+=mqV*dt}mqApply();mqCenterPop();
- if(popEl&&popCard&&popEl.isConnected&&popCard.closest("#mq")){var l=popCard.getBoundingClientRect().left;if(popEl.dataset.l0==null)popEl.dataset.l0=l;popEl.style.translate=(l-popEl.dataset.l0)+"px 0"}}
-var mqHold=0;addEventListener("scroll",function(){mqHold=performance.now()+300},true);
+ if(mqPE&&mqPC&&mqPE.isConnected&&mqPC.closest("#mq")){var l=mqPC.getBoundingClientRect().left;if(mqPE.dataset.l0==null)mqPE.dataset.l0=l;mqPE.style.translate=(l-mqPE.dataset.l0)+"px 0"}}
+/* marquee character pop: its own state, independent from the grid-card hover pop */
+var mqPE=null,mqPC=null,mqHold=0;
+addEventListener("scroll",function(){mqHold=performance.now()+300;mqPopOff(true)},true);addEventListener("resize",function(){mqPopOff()});
+function mqPopOff(soft){var o=mqPE;if(o){if(soft===true&&o.isConnected){o.classList.remove("on");setTimeout(function(){o.remove()},520)}else o.remove()}if(mqPC)mqPC.classList.remove("popping");mqPE=mqPC=null}
+function mqPopUp(c,st,src){mqPopOff();if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+ var im=new Image();im.className="cut";im.alt="";mqPE=im;mqPC=c;
+ im.onload=function(){if(mqPE!==im||!c.isConnected)return;
+  var r=c.getBoundingClientRect(),W=st.offsetWidth,H=st.offsetHeight,ratio=im.naturalHeight/im.naturalWidth,
+   base=r.top+12+H*.7,w=Math.min(W*1.75,(base-8)/ratio,H*1.1/ratio,400,400/ratio),
+   left=Math.max(4,Math.min(document.documentElement.clientWidth-w-4,r.left+r.width/2-w/2));
+  im.style.cssText="width:"+w+"px;left:"+left+"px;top:"+(base-w*ratio)+"px";
+  document.body.appendChild(im);void im.offsetWidth;c.classList.add("popping");im.classList.add("on")};
+ im.src=src}
 function mqCenterPop(){var box=$("mq"),vp=box.querySelector(".mq-vp");if(box.hidden||!vp)return;
  var want=null;
  if(!mqDrag&&Math.abs(mqV)<400&&performance.now()>mqHold){var vr=vp.getBoundingClientRect(),cx=vr.left+vr.width/2,bd=1e9;
   box.querySelectorAll(".item").forEach(function(c){var r=c.getBoundingClientRect(),d=Math.abs(r.left+r.width/2-cx);if(d<bd){bd=d;want=c}});
   if(want&&!want._cut)want=null}
- var cur=popCard&&popCard.closest&&popCard.closest("#mq")?popCard:null;
- if(!want){if(cur)popOff(true);return}
- if(cur&&cur.dataset.k===want.dataset.k){if(cur!==want&&popEl){cur.classList.remove("popping");want.classList.add("popping");popCard=want}return}
- popOff(true);popUp(want,want._im,want._cut,true)}
+ var cur=mqPC&&mqPC.closest("#mq")?mqPC:null;
+ if(!want){if(cur)mqPopOff(true);return}
+ if(cur&&cur.dataset.k===want.dataset.k){if(cur!==want&&mqPE){cur.classList.remove("popping");want.classList.add("popping");mqPC=want}return}
+ mqPopOff(true);mqPopUp(want,want._im,want._cut)}
 function mqBind(vp){
  vp.addEventListener("dragstart",function(e){e.preventDefault()});
  vp.addEventListener("pointerdown",function(e){if(e.pointerType==="mouse"&&e.button!==0)return;mqDragged=false;mqDrag={id:e.pointerId,x:e.clientX,sx:e.clientX,on:false,pts:[[performance.now(),e.clientX]]}});
  vp.addEventListener("pointermove",function(e){var d=mqDrag;if(!d||e.pointerId!==d.id)return;var dx=e.clientX-d.x;
-  if(!d.on){if(Math.abs(e.clientX-d.sx)<6)return;d.on=true;mqDragged=true;popOff();try{vp.setPointerCapture(e.pointerId)}catch(_){}vp.classList.add("drag");dx=0}
+  if(!d.on){if(Math.abs(e.clientX-d.sx)<6)return;d.on=true;mqDragged=true;mqPopOff(true);try{vp.setPointerCapture(e.pointerId)}catch(_){}vp.classList.add("drag");dx=0}
   mqX-=dx;d.x=e.clientX;var n=performance.now();d.pts.push([n,e.clientX]);while(d.pts.length>2&&n-d.pts[0][0]>100)d.pts.shift();mqApply()});
  var end=function(e){var d=mqDrag;if(!d||e.pointerId!==d.id)return;mqDrag=null;vp.classList.remove("drag");
   if(d.on){mqFree=true;var p=d.pts,a=p[0],b=p[p.length-1],dt=(b[0]-a[0])/1000,v=dt>.01?-(b[1]-a[1])/dt:0;if(performance.now()-b[0]>80)v=0;mqV=Math.max(-5000,Math.min(5000,v))}};
