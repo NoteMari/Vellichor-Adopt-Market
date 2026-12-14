@@ -395,9 +395,9 @@ function mqItem(it,clone){var c=el("div","item");c.dataset.k=it.key;c.setAttribu
 var mqHov=false,mqFree=false,mqX=0,mqV=55,mqGW=0,mqRaf=0,mqLast=0,mqDrag=null,mqDragged=false;
 function mqBase(){return matchMedia("(prefers-reduced-motion:reduce)").matches?0:55}
 function mqApply(){var tr=document.querySelector("#mq .mq-track");if(!tr||!mqGW)return;mqX=((mqX%mqGW)+mqGW)%mqGW;tr.style.transform="translate3d("+(-mqX)+"px,0,0)"}
-function mqTick(t){mqRaf=requestAnimationFrame(mqTick);var dt=Math.min(.05,(t-mqLast)/1000||0);mqLast=t;if($("mq").hidden||!mqGW)return;
+function mqTick(t){mqRaf=requestAnimationFrame(mqTick);var dt=Math.min(.05,(t-mqLast)/1000||0);mqLast=t;if($("mq").hidden||!mqGW){if(mqPE)mqPopOff();return}
  if(!mqDrag){var b=mqBase();mqV=b+(mqV-b)*Math.exp(-dt/.8);mqX+=mqV*dt}mqApply();mqCenterPop();
- if(mqPE&&mqPC&&mqPE.isConnected&&mqPC.closest("#mq")){var rr=mqPC.getBoundingClientRect();if(mqPE.dataset.l0==null){mqPE.dataset.l0=rr.left;mqPE.dataset.t0=rr.top}mqPE.style.translate=(rr.left-mqPE.dataset.l0)+"px "+(rr.top-mqPE.dataset.t0)+"px"}}
+ if(mqPE&&mqPC&&mqPE.isConnected&&mqPC.closest("#mq")){var rl=mqPC.getBoundingClientRect().left;if(mqPE.dataset.l0==null)mqPE.dataset.l0=rl;mqPE.style.translate=(rl-mqPE.dataset.l0)+"px 0"}}
 /* marquee character pop: its own state, independent from the grid-card hover pop */
 var mqPE=null,mqPC=null,mqHold=0;
 addEventListener("resize",function(){mqPopOff()});
@@ -408,7 +408,7 @@ function mqPopUp(c,st,src){mqPopOff();if(matchMedia("(prefers-reduced-motion:red
   var r=c.getBoundingClientRect(),W=st.offsetWidth,H=st.offsetHeight,ratio=im.naturalHeight/im.naturalWidth,
    base=r.top+12+H*.7,w=Math.min(W*1.75,H*1.1/ratio,400,400/ratio),
    left=Math.max(4,Math.min(document.documentElement.clientWidth-w-4,r.left+r.width/2-w/2));
-  im.style.cssText="width:"+w+"px;left:"+left+"px;top:"+(base-w*ratio)+"px";
+  im.style.cssText="position:absolute;width:"+w+"px;left:"+(left+scrollX)+"px;top:"+(base-w*ratio+scrollY)+"px";
   document.body.appendChild(im);void im.offsetWidth;c.classList.add("popping");im.classList.add("on")};
  im.src=src}
 function mqCenterPop(){var box=$("mq"),vp=box.querySelector(".mq-vp");if(box.hidden||!vp)return;
