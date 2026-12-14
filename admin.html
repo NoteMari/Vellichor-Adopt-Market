@@ -316,7 +316,7 @@ function viewDesigns(app){
   var c4=card("ลิงก์"),g4=el("div","g2");
   g4.appendChild(mk("Artist Gallery (https://)",txt(it,"gallery",{type:"url",ph:"https://"})));
   g4.appendChild(mk("ลิงก์ DeviantArt (https://)",txt(it,"art",{type:"url",ph:"https://"})));
-  c4.appendChild(g4);fp.appendChild(c4)}
+  c4.appendChild(g4);fp.appendChild(c4);fp.appendChild(dcItemCard(it))}
  refreshList=list;dz.appendChild(lp);dz.appendChild(fp);app.appendChild(dz);list();form()}
 
 /* ---------- rules ---------- */
@@ -418,7 +418,7 @@ function viewExport(app){
  p.appendChild(el("h2",null,"ตรวจข้อมูลก่อน Publish / Export"));
  if(w.length){var ul=el("ul","warns");w.forEach(function(x){ul.appendChild(el("li",null,x))});p.appendChild(ul);p.appendChild(el("p","hint","คำเตือนไม่ได้ห้าม Export — แก้หรือข้ามได้"))}
  else p.appendChild(el("p","ok","✓ ไม่พบปัญหา"));
- p.appendChild(ghCard());var bar=el("div");bar.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0";
+ p.appendChild(ghCard());p.appendChild(dcCard());var bar=el("div");bar.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0";
  var pl=plan(),d=el("button","btn pri",pl.length?"Export .zip (data.js + "+pl.length+" รูป)":"Export data.js"),d2=el("button","btn","Export data.js เท่านั้น"),c=el("button","btn","คัดลอกข้อความ"),cl=el("button","btn dng","ล้างร่างที่ค้างไว้");
  d.onclick=exportAll;d2.onclick=exportDataOnly;
  c.onclick=function(){var t=outText();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){c.textContent="คัดลอกแล้ว ✓"},function(){ta.select();c.textContent="เลือกข้อความแล้ว กด Ctrl+C"});setTimeout(function(){c.textContent="คัดลอกข้อความ"},2500)};
@@ -499,6 +499,241 @@ function ghCard(){
  var lg=el("p","hint");lg.style.marginTop="10px";c.appendChild(lg);logEl=lg;
  return c}
 
+/* ---------- send to Discord (#auction forum, via webhook) ---------- */
+var DKEY="vellichor-discord",DSENT="vellichor-discord-sent";
+var DC=(function(){var d={hook:"",tag:"",hook18:"",tag18:"",rtoken:"",room:"sfw",bidhere:true};try{var o=JSON.parse(localStorage.getItem(DKEY)||"{}");["hook","tag","hook18","tag18","rtoken"].forEach(function(k){if(typeof o[k]==="string")d[k]=o[k]});if(o.room==="nsfw")d.room="nsfw";if(typeof o.bidhere==="boolean")d.bidhere=o.bidhere}catch(e){}return d})();
+var DROOMS=[["sfw","ห้อง auction (ทั่วไป)"],["nsfw","ห้อง auction-nsfw (18+)"]];
+function dcRoomName(r){return r==="nsfw"?"auction-nsfw (18+)":"auction"}
+var DC_FOOT=["Credit the artists above. You may regift, retrade or resell the character. No AI training. No refunds.","How to bid: reply to the \"BID HERE\" post. Bid only if you can pay.","Payment: PayPal only, within 48 hours of the auction ending. Open a ticket in #open-a-ticket with the ID."];
+function dcSave(){try{localStorage.setItem(DKEY,JSON.stringify(DC))}catch(e){}}
+function dcSentAll(){try{return JSON.parse(localStorage.getItem(DSENT)||"{}")||{}}catch(e){return{}}}
+function dcSentSet(key,v){var a=dcSentAll();a[key]=v;try{localStorage.setItem(DSENT,JSON.stringify(a))}catch(e){}}
+function dcHook(room){var m=String((room==="nsfw"?DC.hook18:DC.hook)||"").trim().match(/^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/(\d+)\/([\w-]+)/);return m?{base:"https://discord.com/api/webhooks/"+m[1]+"/"+m[2]}:null}
+function dcText(it){
+ var head=[],rw=[],tail=[];
+ head.push("**"+(it.name||"Adoptable")+"** · ID "+(it.code||"-"));
+ if(it.artist)head.push("Artist: "+it.artist);
+ head.push("Start bid: "+(it.sb||"-"));
+ if(it.ab)head.push("Auto buy: "+it.ab);
+ head.push("Minimum increase: "+(it.mi||"-"));
+ var t=it.end?Math.floor(new Date(it.end).getTime()/1000):0;
+ if(t>0)head.push("Ends: <t:"+t+":F> (<t:"+t+":R>)");
+ var b=String(it.bid||"").trim();
+ head.push("Current bid: "+(b?b+(it.bidder?" · "+it.bidder:""):"none"));
+ head.push("(watermarked, low-resolution preview)");
+ String(it.rewards||"").split("\n").forEach(function(x){x=x.trim();if(!x)return;
+  if(/^#\s*/.test(x)||/^bid\s*\$\s*\d/i.test(x))rw.push("**"+x.replace(/^#\s*/,"")+"**");else rw.push("- "+x)});
+ if(https(it.art))tail.push("DeviantArt: <"+it.art+">");
+ if(https(it.gallery))tail.push("Artist gallery: <"+it.gallery+">");
+ DC_FOOT.forEach(function(x){tail.push(x)});
+ function join(r){return head.concat(r.length?["","Rewards:"].concat(r):[],[""],tail).join("\n")}
+ var out=join(rw);
+ if(out.length>2000){var r=rw.slice();while(r.length&&join(r.concat(["…"])).length>2000)r.pop();out=join(r.concat(["…"]))}
+ return out.slice(0,2000)}
+function dcImage(it){
+ var v=String(it.image||"").trim();if(!v)return Promise.resolve(null);
+ return fetch(OBJ[v]||v).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){
+  if(b.size>9.5*1024*1024)return{skip:"รูปใหญ่เกิน 9.5 MB — ส่งโพสต์ไปโดยไม่มีรูป"};
+  var ext=((b.type||"image/png").split("/")[1]||"png").replace("jpeg","jpg").replace(/[^a-z0-9]/g,"")||"png";
+  return{blob:b,name:(slug(it.code||it.name)||"adopt")+"."+ext}
+ }).catch(function(){return https(v)?{url:v}:{skip:"โหลดรูปไม่ได้ — ส่งโพสต์ไปโดยไม่มีรูป (ถ้ารูปยังไม่ได้ Publish ให้เลือกไฟล์รูปใหม่ในหน้านี้ก่อน)"}})}
+function dcErr(e){
+ if(e&&e.http){var j=e.json||{},c=j.code;
+  if(e.http===404)return"ไม่พบ webhook นี้ (ถูกลบไปแล้ว?) — สร้างใหม่แล้ววาง URL ใหม่";
+  if(c===220003||/forum/i.test(String(j.message||"")))return"webhook นี้ไม่ได้ผูกกับ Forum — ต้องสร้าง webhook ในห้อง 🔨・auction (ที่เป็น Forum)";
+  if(e.http===429)return"ส่งถี่เกินไป รอสักครู่แล้วลองใหม่";
+  return"Discord ปฏิเสธ ("+e.http+"): "+(j.message||e.text||"")}
+ if(e instanceof TypeError)return"เชื่อมต่อ Discord ไม่ได้ — เช็กอินเทอร์เน็ต";
+ return String(e&&e.message||e)}
+function dcFetch(url,opt){return fetch(url,opt).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}
+ if(!r.ok)throw{http:r.status,json:j,text:t.slice(0,200)};return j})})}
+function dcSend(it,room){
+ var h=dcHook(room);if(!h)return Promise.reject(new Error("ยังไม่ได้ตั้งค่า webhook ของห้อง "+dcRoomName(room)+" (แท็บ “ตรวจ & Publish”)"));
+ var warn="";
+ return dcImage(it).then(function(img){
+  var pj={thread_name:((it.name||"Adoptable")+(it.code?" · "+it.code:"")).slice(0,100),content:dcText(it),allowed_mentions:{parse:[]}};
+  var tg=String((room==="nsfw"?DC.tag18:DC.tag)||"").trim();if(/^\d{15,25}$/.test(tg))pj.applied_tags=[tg];
+  var opt;
+  if(img&&img.blob){pj.attachments=[{id:0,filename:img.name}];var fd=new FormData();fd.append("payload_json",JSON.stringify(pj));fd.append("files[0]",img.blob,img.name);opt={method:"POST",body:fd}}
+  else{if(img&&img.url)pj.embeds=[{image:{url:img.url}}];if(img&&img.skip)warn=img.skip;opt={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(pj)}}
+  return dcFetch(h.base+"?wait=true",opt)
+ }).then(function(m){
+  var rec={thread:m.channel_id,msg:m.id,at:Date.now(),room:room==="nsfw"?"nsfw":"sfw"};dcSentSet(it.key,rec);
+  if(!DC.bidhere)return{rec:rec,warn:warn};
+  return dcFetch(h.base+"?thread_id="+encodeURIComponent(m.channel_id),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:"BID HERE",allowed_mentions:{parse:[]}})})
+   .then(function(){return{rec:rec,warn:warn}},function(e){return{rec:rec,warn:(warn?warn+" · ":"")+"ส่งโพสต์แล้ว แต่ส่งข้อความ BID HERE ไม่สำเร็จ — พิมพ์เองในโพสต์ ("+dcErr(e)+")"}})})}
+function dcUpdate(it,rec){
+ var h=dcHook(rec.room);if(!h)return Promise.reject(new Error("ยังไม่ได้ตั้งค่า webhook ของห้อง "+dcRoomName(rec.room)+" (แท็บ “ตรวจ & Publish”)"));
+ return dcFetch(h.base+"/messages/"+encodeURIComponent(rec.msg)+"?thread_id="+encodeURIComponent(rec.thread),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:dcText(it),allowed_mentions:{parse:[]}})}).then(function(){rec.at=Date.now();dcSentSet(it.key,rec)})}
+function dcTest(msg,room){
+ var h=dcHook(room);if(!h){msg("วาง Webhook URL ให้ถูกรูปแบบก่อน (https://discord.com/api/webhooks/…)",true);return}
+ msg("กำลังทดสอบ…");
+ dcFetch(h.base,{method:"GET"}).then(function(j){msg("✓ เชื่อมต่อได้ — webhook “"+(j&&j.name||"")+"” (channel id "+(j&&j.channel_id||"?")+") · ถ้าเป็นห้อง Forum ของ "+dcRoomName(room)+" จะโพสต์ได้เลย")},function(e){msg(dcErr(e),true)})}
+function dcCard(){
+ var c=card("ส่งโพสต์ไป Discord (ห้อง auction / auction-nsfw)");
+ c.appendChild(el("p","hint","ตั้งค่าครั้งเดียว ระบบจะจำไว้ในเบราว์เซอร์เครื่องนี้ · แล้วเปิดชุด adopt ที่แท็บ “ชุด adopt” เลือกห้องแล้วกด “ส่งไปห้อง Discord” ได้เลย · Webhook URL เป็นความลับ ห้ามแชร์/ห้ามใส่ใน data.js · ถ้าไม่มีห้อง 18+ ปล่อยช่อง 18+ ว่างได้"));
+ function inp(type,ph,k){var i=document.createElement("input");i.type=type;i.placeholder=ph;i.value=DC[k]||"";i.autocomplete="off";i.spellcheck=false;i.oninput=function(){DC[k]=i.value;dcSave()};return i}
+ var H="https://discord.com/api/webhooks/…",T="เช่น 1234567890123456789 (ไม่บังคับ)";
+ c.appendChild(mk("Webhook URL — ห้อง auction (ทั่วไป)",inp("password",H,"hook"),"สร้างในห้อง 🔨・auction → Edit Channel → Integrations → Webhooks → New Webhook → Copy Webhook URL (หรือรัน discord-setup เลือก 8)"));
+ c.appendChild(mk("Tag ID ของ AUCTION — ห้อง auction (ไม่บังคับ)",inp("text",T,"tag"),"ใส่แล้วโพสต์จะติดแท็ก AUCTION อัตโนมัติ · ดู ID ได้จากสคริปต์ discord-setup ตัวเลือก 8"));
+ c.appendChild(mk("Webhook URL — ห้อง auction-nsfw (18+)",inp("password",H,"hook18"),"ทำแบบเดียวกันในห้อง 🔥・auction-nsfw"));
+ c.appendChild(mk("Tag ID ของ AUCTION — ห้อง auction-nsfw (ไม่บังคับ)",inp("text",T,"tag18")));
+ c.appendChild(mk("Bot token สำหรับอ่าน bid จาก Discord (ไม่บังคับ)",inp("password","token ของบอทอ่านอย่างเดียว","rtoken"),"ใช้ตอนกด “ดึงยอด bid” เพื่อรวม bid ใน Discord กับ DA · ควรสร้างบอทแยกสำหรับอ่านเท่านั้น (สิทธิ์ View Channel + Read Message History) และเปิด Message Content Intent ใน Developer Portal · อย่าใส่ token ของบอทหลักที่เป็น Admin"));
+ var l=el("label","chk"),cb=document.createElement("input");cb.type="checkbox";cb.checked=!!DC.bidhere;cb.onchange=function(){DC.bidhere=cb.checked;dcSave()};
+ l.appendChild(cb);l.appendChild(document.createTextNode("ส่งข้อความ BID HERE ต่อท้ายในโพสต์ให้อัตโนมัติ"));c.appendChild(l);
+ var bar=el("div");bar.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px";
+ var t1=el("button","btn","ทดสอบ webhook ห้อง auction"),t2=el("button","btn","ทดสอบ webhook ห้อง 18+"),xb=el("button","btn dng","ลบ webhook ทั้งหมดออกจากเบราว์เซอร์");t1.type=t2.type=xb.type="button";
+ var lg=el("p","hint");lg.style.marginTop="10px";
+ function msg(x,w){lg.textContent=x;lg.style.color=w?"var(--danger)":"";lg.style.fontWeight=w?"700":""}
+ t1.onclick=function(){dcTest(msg,"sfw")};t2.onclick=function(){dcTest(msg,"nsfw")};
+ xb.onclick=function(){DC.hook=DC.tag=DC.hook18=DC.tag18=DC.rtoken="";dcSave();render();stat("ลบ webhook แล้ว")};
+ bar.appendChild(t1);bar.appendChild(t2);bar.appendChild(xb);c.appendChild(bar);c.appendChild(lg);return c}
+function dcItemCard(it){
+ var c=card("ส่งไปห้อง Discord"),sent=dcSentAll()[it.key]||null;
+ c.appendChild(el("p","hint","สร้างโพสต์ใหม่ในฟอรัมของห้องที่เลือก จากข้อมูลชุดนี้ (ชื่อ, ศิลปิน, SB/MI/AB, เวลาจบ, Rewards, รูปหลัก) ตามเทมเพลต auction ของร้าน"));
+ var room=sent&&sent.room?sent.room:DC.room;
+ var rs=document.createElement("select");DROOMS.forEach(function(p){var o=el("option",null,p[1]);o.value=p[0];rs.appendChild(o)});rs.value=room;
+ rs.onchange=function(){room=rs.value;DC.room=room;dcSave();status()};
+ c.appendChild(mk("ส่งไปห้อง",rs,"เลือกก่อนกดส่ง · ระบบจำห้องที่เลือกล่าสุดไว้"));
+ var th=document.createElement("input");th.type="text";th.placeholder="วางลิงก์โพสต์ หรือ Thread ID";th.autocomplete="off";th.spellcheck=false;th.value=sent&&sent.thread||"";
+ th.onchange=function(){var m=String(th.value||"").match(/(\d{15,25})\D*$/);var cur=dcSentAll()[it.key];
+  if(!String(th.value||"").trim())return;
+  if(!m){msg("อ่านลิงก์/ID ไม่ออก — ต้องมีตัวเลข Thread ID",true);return}
+  var rec=cur||{msg:m[1],at:Date.now(),room:room,manual:true};rec.thread=m[1];if(!cur)rec.msg=m[1];dcSentSet(it.key,rec);th.value=m[1];msg("✓ ผูกกับโพสต์ Discord นี้แล้ว (ใช้อ่าน bid)")};
+ c.appendChild(mk("โพสต์ Discord ของชุดนี้ (ผูกเอง ถ้าโพสต์ไม่ได้ส่งจากเว็บนี้)",th,"ส่งจากเว็บนี้ ระบบใส่ให้เอง · ถ้าโพสต์เองใน Discord คลิกขวาที่โพสต์ → Copy Link แล้ววางที่นี่ เพื่อให้ดึง bid ได้"));
+ var bar=el("div");bar.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px";
+ var sb=el("button","btn pri","ส่งไปห้อง Discord"),ub=el("button","btn","อัปเดตข้อความโพสต์เดิม");sb.type=ub.type="button";
+ var lg=el("p","hint");lg.style.marginTop="10px";
+ function msg(x,w){lg.textContent=x;lg.style.color=w?"var(--danger)":"";lg.style.fontWeight=w?"700":""}
+ function when(r){return new Date(r.at).toLocaleString("th-TH")}
+ function status(){var cur=dcSentAll()[it.key];
+  if(cur&&cur.manual)msg("ผูกกับโพสต์ Discord แล้ว (โพสต์เอง) — ใช้อ่าน bid ได้");
+  else if(cur)msg("เคยส่งแล้วไปห้อง "+dcRoomName(cur.room)+" เมื่อ "+when(cur));
+  else if(!dcHook(room))msg("ยังไม่ได้ตั้งค่า webhook ของห้อง "+dcRoomName(room)+" — ไปแท็บ “ตรวจ & Publish” ตั้งค่าก่อน",true);
+  else msg("")}
+ status();
+ sb.onclick=function(){
+  if(!dcHook(room)){msg("ยังไม่ได้ตั้งค่า webhook ของห้อง "+dcRoomName(room)+" — ไปแท็บ “ตรวจ & Publish” ตั้งค่าก่อน",true);return}
+  if(!String(it.name||"").trim()){msg("ใส่ชื่อชุดก่อน",true);return}
+  if(room==="nsfw"&&!confirm("ส่งไปห้อง auction-nsfw (18+) ใช่ไหม?"))return;
+  if(it.status!=="auction"&&!confirm("สถานะชุดนี้ไม่ใช่ On auction — ส่งไปห้อง "+dcRoomName(room)+" ต่อไหม?"))return;
+  var cur=dcSentAll()[it.key];if(cur&&!confirm("ชุดนี้เคยส่งไปห้อง "+dcRoomName(cur.room)+" แล้ว ส่งอีกครั้งจะเกิดโพสต์ใหม่ซ้ำ — ต้องการส่งไหม?\n(ถ้าแค่แก้ข้อความ ใช้ปุ่ม “อัปเดตข้อความโพสต์เดิม”)"))return;
+  sb.disabled=ub.disabled=true;msg("กำลังส่งไป Discord…");
+  dcSend(it,room).then(function(r){msg("✓ ส่งโพสต์ไปห้อง "+dcRoomName(room)+" แล้ว"+(r.warn?" · ⚠ "+r.warn:""),!!r.warn)},function(e){msg("ส่งไม่สำเร็จ: "+dcErr(e),true)}).then(function(){sb.disabled=ub.disabled=false;if(dcSentAll()[it.key])ub.hidden=false})};
+ ub.hidden=!sent||!!sent.manual;
+ ub.onclick=function(){var r=dcSentAll()[it.key];if(!r){return}
+  sb.disabled=ub.disabled=true;msg("กำลังอัปเดต…");
+  dcUpdate(it,r).then(function(){msg("✓ อัปเดตข้อความโพสต์เดิมในห้อง "+dcRoomName(r.room)+" แล้ว (รูปและชื่อโพสต์ไม่เปลี่ยน) · "+when(r))},function(e){msg("อัปเดตไม่สำเร็จ: "+dcErr(e),true)}).then(function(){sb.disabled=ub.disabled=false})};
+ bar.appendChild(sb);bar.appendChild(ub);c.appendChild(bar);c.appendChild(lg);
+ var dt=document.createElement("details");dt.style.marginTop="10px";dt.appendChild(el("summary","hint","ดูข้อความที่จะส่ง"));
+ var pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;word-break:break-word;font:13px/1.5 inherit;margin:8px 0 0";dt.appendChild(pre);
+ dt.ontoggle=function(){if(dt.open)pre.textContent=dcText(it)};c.appendChild(dt);return c}
+
+/* ---------- Discord bids -> merged with DA, relay back to DA ---------- */
+var RELAY_AMT="(\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d{1,6}(?:\\.\\d{1,2})?)",RELAY_TAIL="\\s*\\(?\\s*from\\s+discord\\s*\\)?\\s*$";
+var RELAY_A=new RegExp("^\\s*(?:bid\\s*)?\\$?\\s*"+RELAY_AMT+"\\s*(?:(?:usd|thb|eur|gbp|jpy|cad|aud|sgd|cny|krw|php|idr|myr)\\b)?\\s*[-\\u2013\\u2014:,]*\\s*(.+?)"+RELAY_TAIL,"i");
+var RELAY_B=new RegExp("^\\s*(.+?)\\s*[-\\u2013\\u2014:,]?\\s*(?:bid\\s*)?\\$?\\s*"+RELAY_AMT+"\\s*(?:(?:usd|thb|eur|gbp|jpy|cad|aud|sgd|cny|krw|php|idr|myr)\\b)?"+RELAY_TAIL,"i");
+var RELAY_C=new RegExp("^\\s*(?:bid\\s*)?\\$?\\s*"+RELAY_AMT+"\\s*(?:(?:usd|thb|eur|gbp|jpy|cad|aud|sgd|cny|krw|php|idr|myr)\\b)?\\s*\\(?\\s*from\\s+discord\\s*\\)?\\s*[-\\u2013\\u2014:,]*\\s*[\"\\u201c\\u2018']?(.+?)[\"\\u201d\\u2019']?\\s*$","i");
+function relayParse(t){t=String(t||"");var m=t.match(RELAY_C);if(m)return{amt:m[1],user:m[2]};m=t.match(RELAY_A);if(m)return{amt:m[1],user:m[2]};m=t.match(RELAY_B);if(m)return{amt:m[2],user:m[1]};return null}
+var DRELAYED="vellichor-discord-relayed",dcReplyWait={};
+function dlc(s){return String(s||"").toLowerCase()}
+function dcRelayedAll(){try{return JSON.parse(localStorage.getItem(DRELAYED)||"{}")||{}}catch(e){return{}}}
+function dcRelayedSet(mid){var a=dcRelayedAll();a[mid]=1;try{localStorage.setItem(DRELAYED,JSON.stringify(a))}catch(e){}}
+function dcRelayText(it,b){return"Bid "+BidLogic.fmtMoney(b.v,it.sb)+" - "+b.user+" (from Discord)"}
+function dcThreadOf(it){var r=dcSentAll()[it.key];return r&&r.thread||""}
+function dcReaderTok(){return String(DC.rtoken||"").trim()}
+function dcMerge(cm,dm,owners){
+ function isBH(c){return /bid\s*here/i.test(c.text||"")&&(typeof c.indent!=="number"||c.indent===0)}
+ var base=-1,k,ow=(owners||[]).map(dlc);
+ for(k=0;k<cm.length;k++)if(isBH(cm[k])&&ow.indexOf(dlc(cm[k].user))>=0){base=k;break}
+ if(base<0)for(k=0;k<cm.length;k++)if(isBH(cm[k])){base=k;break}
+ if(base<0)return cm;
+ ow.push(dlc(cm[base].user));
+ var bi=cm[base].indent,dk={};
+ function key(u,v){return dlc(u)+"|"+v}
+ (dm||[]).forEach(function(m){var c=BidLogic.classify(m.text);if(c.kind==="bid")dk[key(m.user,c.v)]=m});
+ var out=[];
+ cm.forEach(function(c,i){
+  if(i>base&&ow.indexOf(dlc(c.user))>=0){
+   var r=relayParse(c.text);
+   if(r){var v=BidLogic.num(r.amt),u=r.user.replace(/[\s\-\u2013\u2014:,]+$/,"").replace(/^@/,"").trim();if(!u||isNaN(v))return out.push(c);
+    if(dk[key(u,v)]){dk[key(u,v)].relayed=true;return}
+    out.push(Object.assign({},c,{user:u,text:String(v),avatar:"",src:"relay"}));return}}
+  out.push(c)});
+ var ind=typeof bi==="number"?bi+1:null;
+ var ps=(dm||[]).map(function(m){return{id:"d"+m.mid,user:m.user,avatar:m.avatar,iso:m.iso,text:m.text,indent:ind,src:"discord",mid:m.mid,relayed:!!m.relayed}});
+ out.splice.apply(out,[base+1,0].concat(ps));
+ return out}
+function dcReadThread(thread){
+ var tok=dcReaderTok(),out=[],before="",pages=0;
+ function page(){
+  var url="https://discord.com/api/v10/channels/"+encodeURIComponent(thread)+"/messages?limit=100"+(before?"&before="+before:"");
+  return fetch(url,{headers:{Authorization:"Bot "+tok}}).then(function(r){
+   if(r.status===429)return r.json().then(function(j){return new Promise(function(ok){setTimeout(ok,Math.ceil((j.retry_after||1)*1000)+200)}).then(page)});
+   if(!r.ok)throw{http:r.status};
+   return r.json().then(function(arr){arr.forEach(function(m){out.push(m)});pages++;if(arr.length===100&&pages<10){before=arr[arr.length-1].id;return page()}})})}
+ return page().then(function(){return out})}
+function dcMsgs(raw){
+ var empty=0,list=raw.filter(function(m){return(m.type===0||m.type===19)&&!m.webhook_id&&!(m.author&&m.author.bot)}).map(function(m){
+  if(!m.content&&!(m.attachments&&m.attachments.length)&&!(m.embeds&&m.embeds.length))empty++;
+  var a=m.author||{};
+  return{mid:m.id,user:String(a.global_name||a.username||"discord-user").replace(/[()\r\n]+/g," ").trim()||"discord-user",avatar:a.avatar?"https://cdn.discordapp.com/avatars/"+a.id+"/"+a.avatar+".png?size=64":"",iso:m.timestamp,text:m.content||""}});
+ return{list:list.filter(function(x){return x.text}),empty:empty}}
+function dcGatherAll(run){
+ run.dc={};run.dcWarn={};
+ if(!dcReaderTok())return Promise.resolve();
+ var chain=Promise.resolve();
+ run.list.forEach(function(x){var it=bfItem(x.key),th=it&&dcThreadOf(it);if(!th)return;
+  chain=chain.then(function(){bfRowSet(x.key,"กำลังอ่านข้อความจาก Discord…");return dcReadThread(th)}).then(function(raw){
+   var r=dcMsgs(raw);run.dc[x.key]=r.list;
+   if(r.empty&&!r.list.length)run.dcWarn[x.key]="อ่านข้อความ Discord ได้แต่เนื้อหาว่าง — เปิด Message Content Intent ของบอทอ่านใน Developer Portal"
+  },function(e){run.dcWarn[x.key]="อ่าน Discord ไม่สำเร็จ: "+(e&&e.http===401?"token ไม่ถูกต้อง":e&&e.http===403?"บอทอ่านโพสต์นี้ไม่ได้ (ต้องมีสิทธิ์ View Channel + Read Message History)":e&&e.http===404?"ไม่พบโพสต์ (ถูกลบ?)":e&&e.http?"HTTP "+e.http:"เชื่อมต่อไม่ได้")})});
+ return chain}
+window.addEventListener("message",function(e){var d=e.data;if(e.source!==window||!d||d.vlc!==1||d.dir!=="toPage"||d.type!=="REPLY_RESULT")return;var f=dcReplyWait[d.id];if(f){delete dcReplyWait[d.id];f(d)}});
+function dcReply(url,text,post){return new Promise(function(ok){var id="r"+Date.now()+Math.random().toString(36).slice(2,6);dcReplyWait[id]=ok;bfPost({type:"REPLY",id:id,url:url,text:text,post:post===true});
+ setTimeout(function(){if(dcReplyWait[id]){delete dcReplyWait[id];ok({ok:false,posted:false,error:"extension ไม่ตอบ — ติดตั้งเวอร์ชัน 0.4.0 แล้วกด Reload และรีเฟรชหน้านี้หรือยัง?"})}},150000)})}
+function verGE(a,b){a=String(a||"0").split(".").map(Number);b=String(b).split(".").map(Number);for(var i=0;i<3;i++){var x=a[i]||0,y=b[i]||0;if(x!==y)return x>y}return true}
+function bfAutoPostRun(pend){
+ if(!BF.autoPost||bfPosting)return;
+ var todo=pend.filter(function(p){return!dcRelayedAll()[p.b.mid]});
+ if(!todo.length)return;
+ if(!verGE(bfExtVer,"0.4.0")){bfLastWarn="โพสต์อัตโนมัติต้องใช้ extension 0.4.0 (ตอนนี้ "+(bfExtVer||"?")+") — Reload extension แล้วรีเฟรชหน้านี้";bfStatRender();return}
+ bfPosting=true;var chain=Promise.resolve(),okN=0,failN=0,lastErr="";
+ todo.forEach(function(p){chain=chain.then(function(){
+  if(!BF.autoPost)return;
+  bfLastWarn="";bfStatTx.textContent="⏱ กำลังโพสต์ลง DA… "+(okN+failN+1)+"/"+todo.length+" ("+(p.it.code||"")+")";
+  return dcReply(String(p.it.art).trim(),dcRelayText(p.it,p.b),true).then(function(x){
+   if(x&&x.ok&&x.posted){dcRelayedSet(p.b.mid);okN++}
+   else{failN++;lastErr=(x&&x.error)||"ไม่ทราบสาเหตุ"}
+   return new Promise(function(r){setTimeout(r,4000+Math.random()*2000)})})})});
+ function end(){bfPosting=false;bfRelayShow(pend);
+  bfLastWarn=failN?"โพสต์ลง DA ไม่สำเร็จ "+failN+" รายการ: "+lastErr+" (ลองใหม่รอบหน้า หรือกดปุ่มในหน้าต่างดึงยอด)":"";
+  bfStatRender();
+  if(okN||failN)bfMsg("โพสต์ลง DA แล้ว "+okN+" รายการ"+(failN?" · ไม่สำเร็จ "+failN+": "+lastErr:""),failN>0)}
+ chain.then(end,end)}
+function bfRelayShow(pend){
+ if(!bfRelEl)return;bfRelEl.textContent="";
+ var ok=pend.filter(function(p){return!dcRelayedAll()[p.b.mid]});
+ bfPendN=ok.length;bfStatRender();
+ if(!ok.length)return;
+ var h=el("b","","ส่งต่อ bid จาก Discord ไป DA ("+ok.length+")");h.style.cssText="display:block;margin-top:14px";bfRelEl.appendChild(h);
+ bfRelEl.appendChild(el("p","hint","ข้อความจะถูกกรอกในช่องตอบกลับใต้คอมเมนต์ BID HERE ของงานนั้น แล้วคุณกดโพสต์เองใน DA · ลำดับด้านล่างคือลำดับเวลาที่ bid เข้ามา"));
+ ok.forEach(function(p){
+  var text=dcRelayText(p.it,p.b),r=el("div");r.style.cssText="border-top:1px solid rgba(128,128,128,.3);padding:8px 0";
+  r.appendChild(el("div",null,(p.it.code||"")+" "+(p.it.name||"")));
+  var t=el("code",null,text);t.style.cssText="display:block;margin:4px 0;word-break:break-word";r.appendChild(t);
+  var bar=el("div");bar.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+  var fill=el("button","btn sm pri","เปิด DA แล้วกรอกให้"),cp=el("button","btn sm","คัดลอกข้อความ"),dn=el("button","btn sm","ส่งแล้ว (ซ่อน)");fill.type=cp.type=dn.type="button";
+  var m=el("p","hint");m.style.margin="4px 0 0";
+  fill.onclick=function(){fill.disabled=true;m.style.color="";m.textContent="กำลังเปิดหน้า DA…";
+   dcReply(String(p.it.art).trim(),text).then(function(x){
+    if(x.ok){m.textContent=x.filled?"✓ กรอกข้อความในช่องตอบกลับแล้ว — สลับไปแท็บ DA ตรวจแล้วกด Post เอง":"เปิดช่องตอบกลับแล้ว แต่ยืนยันข้อความไม่ได้ — ตรวจที่แท็บ DA ถ้าว่างให้กด “คัดลอกข้อความ” แล้ววาง"}
+    else{m.style.color="var(--danger,#b00)";m.textContent="กรอกให้ไม่ได้: "+(x.error||"ไม่ทราบสาเหตุ")+" — ใช้ปุ่ม “คัดลอกข้อความ” แล้ววางเองได้"}
+    fill.disabled=false})};
+  cp.onclick=function(){(navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(function(){cp.textContent="คัดลอกแล้ว ✓"},function(){window.prompt("คัดลอกข้อความนี้",text)});setTimeout(function(){cp.textContent="คัดลอกข้อความ"},2500)};
+  dn.onclick=function(){dcRelayedSet(p.b.mid);r.remove()};
+  bar.appendChild(fill);bar.appendChild(cp);bar.appendChild(dn);r.appendChild(bar);r.appendChild(m);bfRelEl.appendChild(r)})}
+
 /* ---------- shell ---------- */
 function render(){
  var tb=$("#tabs");tb.textContent="";
@@ -572,14 +807,14 @@ var BidLogic=(function(){
     var v=kd.v,min=best?best.v+(isNaN(mi)?0.01:mi):(isNaN(sb)?0:sb);
     if(v+1e-9<min){rej.push(v+" โดย "+c.user+" ต่ำกว่าขั้นต่ำ "+min);return}
     if(endExact&&endMs!=null&&!isNaN(t)&&t>endMs+60000){rej.push(v+" โดย "+c.user+" โพสต์หลังเวลาปิด");return}
-    best={v:v,user:c.user,t:t,avatar:c.avatar||""};bids.push(best);
+    best={v:v,user:c.user,t:t,avatar:c.avatar||"",src:c.src||"",mid:c.mid||"",relayed:!!c.relayed};bids.push(best);
     if(!isNaN(t)){
      if(endMs==null){endMs=t+hours*3600000;endExact=false}
      else if(t>=endMs-3600000&&t<=endMs){endMs+=3600000;endExact=false}}
     if(!isNaN(ab)&&v>=ab)notes.push("ยอด "+v+" ถึง Auto buy — รอเจ้าของประกาศ Winner");
    }else if(kd.kind==="maybe"&&(!best||isNaN(t)||t>=best.t)){maybe.push("“"+cut(txt,60)+"” โดย "+c.user)}
   });
-  var res={found:true,count:sub.length,end:endMs!=null?new Date(endMs).toISOString():null,endEst:endMs!=null&&!endExact};
+  var res={found:true,bids:bids,count:sub.length,end:endMs!=null?new Date(endMs).toISOString():null,endEst:endMs!=null&&!endExact};
    var tm={};bids.forEach(function(b){var k=lc(b.user);tm[k]={v:b.v,user:b.user,avatar:b.avatar||(tm[k]&&tm[k].avatar)||""}});
    res.top=Object.keys(tm).map(function(k){return tm[k]}).sort(function(a,b){return b.v-a.v}).slice(0,5);
   if(winner){
@@ -626,13 +861,36 @@ var BidLogic=(function(){
 
 /* ---------- DA bid fetcher UI (needs the "Vellichor Bid Fetcher" Chrome extension) ---------- */
 var BKEY="vellichor-bidfetch";
-var BF=(function(){var d={owners:"Vellichor-Adopt",hours:48,auto:true,locks:{},last:null};try{var o=JSON.parse(localStorage.getItem(BKEY)||"{}");Object.keys(d).forEach(function(k){if(o[k]!=null)d[k]=o[k]})}catch(e){}return d})();
+var BF=(function(){var d={owners:"Vellichor-Adopt",hours:48,auto:true,every:0,autoPost:false,locks:{},last:null};try{var o=JSON.parse(localStorage.getItem(BKEY)||"{}");Object.keys(d).forEach(function(k){if(o[k]!=null)d[k]=o[k]})}catch(e){}return d})();
 function bfSave(){try{localStorage.setItem(BKEY,JSON.stringify(BF))}catch(e){}}
-var bfRun=null,bfBox=null,bfMsgEl=null,bfListEl=null,bfStopB=null,bfUndoB=null,bfRows={};
+var bfRelEl=null,bfRun=null,bfBox=null,bfMsgEl=null,bfListEl=null,bfStopB=null,bfUndoB=null,bfRows={};
+var bfStatTx=null,bfExtVer="",bfPosting=false,bfAutoRun=false,bfAutoT=null,bfNext=0,bfLastTick=0,bfPendN=0,bfLastWarn="",bfStatEl=null;
+function bfHM(ms){return ms?new Date(ms).toLocaleTimeString("en-GB",{timeZone:"Asia/Bangkok",hour:"2-digit",minute:"2-digit",hour12:false}):"-"}
+function bfStatRender(){
+ if(!bfStatEl){var b=$("#bidf");if(!b||!b.parentNode)return;
+  bfStatEl=document.createElement("span");bfStatEl.style.cssText="font-size:12px;margin-left:8px";
+  var lb=document.createElement("label");lb.style.cssText="cursor:pointer;margin-right:8px";lb.title="เมื่อเปิด: หลังดึงยอดแต่ละรอบ ระบบจะโพสต์คอมเมนต์ “Bid … - ชื่อ (from Discord)” ใต้ BID HERE ใน DA ให้เอง (ต้องใช้ extension 0.4.0 และล็อกอิน DA ของเพจร้านไว้)";
+  var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!BF.autoPost;cb.style.marginRight="4px";
+  cb.onchange=function(){if(cb.checked&&!confirm("เปิดโพสต์ลง DA อัตโนมัติ?\n\nระบบจะโพสต์คอมเมนต์ในชื่อบัญชีร้านใต้ BID HERE เองทุกครั้งที่มี bid จาก Discord ที่ผ่านเงื่อนไขและยังไม่ได้ลง DA")){cb.checked=false;return}BF.autoPost=cb.checked;bfSave();bfStatRender()};
+  lb.appendChild(cb);lb.appendChild(document.createTextNode("โพสต์ลง DA อัตโนมัติ"));
+  bfStatTx=document.createElement("span");bfStatTx.style.cursor="pointer";bfStatTx.title="คลิกเพื่อเปิดหน้าต่างดึงยอด bid";
+  bfStatTx.onclick=function(){if(BF.every>0&&!login){signIn().then(bfStatRender,bfStatRender);return}bfShow()};
+  bfStatEl.appendChild(lb);bfStatEl.appendChild(bfStatTx);b.parentNode.insertBefore(bfStatEl,b.nextSibling)}
+ if(!(BF.every>0)){bfStatTx.textContent="";return}
+ bfStatTx.textContent="⏱ ดึงอัตโนมัติทุก "+BF.every+" นาที · ล่าสุด "+bfHM(bfLastTick)+" · ถัดไป "+bfHM(bfNext)+(bfPendN?" · มี "+bfPendN+" bid จาก Discord รอส่งต่อ DA":"")+(!login?" · ⚠ ยังไม่ได้ login Firebase — คลิกที่นี่เพื่อ login (ไม่งั้นเว็บสดจะไม่อัปเดต)":"")+(bfLastWarn?" · ⚠ "+bfLastWarn.slice(0,80):"");
+ bfStatTx.style.color=(bfLastWarn||!login)?"var(--danger,#b00)":""}
+function bfSched(){
+ clearTimeout(bfAutoT);bfAutoT=null;
+ if(!(BF.every>0)){bfNext=0;bfStatRender();return}
+ var ms=BF.every*60000;bfNext=Date.now()+ms;bfAutoT=setTimeout(bfTick,ms);bfStatRender()}
+function bfTick(){
+ bfSched();
+ if((bfRun&&!bfRun.done)||publishing||bfPosting)return;
+ bfLastTick=Date.now();bfLastWarn="";bfStart(true);bfStatRender()}
 function bfPost(m){m.vlc=1;m.dir="toExt";window.postMessage(m,"*")}
 function bfPing(){return new Promise(function(res){var done=false;function h(e){var d=e.data;if(e.source===window&&d&&d.vlc===1&&d.dir==="toPage"&&d.type==="PONG"){done=true;window.removeEventListener("message",h);res(d)}}window.addEventListener("message",h);bfPost({type:"PING"});setTimeout(function(){if(!done){window.removeEventListener("message",h);res(null)}},800)})}
 function bfItem(key){for(var i=0;i<S.items.length;i++)if(S.items[i].key===key)return S.items[i];return null}
-function bfMsg(t,warn){if(bfMsgEl){bfMsgEl.textContent=t;bfMsgEl.style.color=warn?"var(--danger,#b00)":"";bfMsgEl.style.fontWeight=warn?"700":""}}
+function bfMsg(t,warn){if(bfAutoRun){bfLastWarn=warn?String(t):"";bfStatRender()}if(bfMsgEl){bfMsgEl.textContent=t;bfMsgEl.style.color=warn?"var(--danger,#b00)":"";bfMsgEl.style.fontWeight=warn?"700":""}}
 function bfDate(iso){var d=new Date(iso);return isNaN(d)?"":d.toLocaleString("en-GB",{timeZone:"Asia/Bangkok",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false})+" (GMT+7)"}
 function bfRow(it){
  var r=el("div");r.style.cssText="border-top:1px solid rgba(128,128,128,.3);padding:8px 0";
@@ -644,7 +902,7 @@ function bfRow(it){
  var s=el("div","hint","");var n=el("div");n.style.cssText="font-size:12px;color:var(--danger,#b00);margin-top:2px;white-space:pre-line";
  r.appendChild(s);r.appendChild(n);bfListEl.appendChild(r);bfRows[it.key]={s:s,n:n};return bfRows[it.key]}
 function bfRowSet(key,text,notes){var r=bfRows[key];if(!r)return;r.s.textContent=text;r.n.textContent=notes&&notes.length?"⚠ "+notes.join("\n⚠ "):""}
-function bfShow(){
+function bfShow(silent){
  if(!bfBox||!bfBox.isConnected){
   var ov=el("div");ov.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:50;overflow:auto;padding:4vh 12px";
   var bx=el("div");bx.style.cssText="background:Canvas;color:CanvasText;border-radius:12px;max-width:780px;margin:0 auto;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)";
@@ -653,7 +911,7 @@ function bfShow(){
   var x=el("button","btn","ปิด");x.type="button";x.onclick=function(){ov.style.display="none"};
   hd.appendChild(h);hd.appendChild(sp);hd.appendChild(x);bx.appendChild(hd);
   bfMsgEl=el("p","hint","");bfMsgEl.style.margin="10px 0";bx.appendChild(bfMsgEl);
-  bfListEl=el("div");bx.appendChild(bfListEl);
+  bfListEl=el("div");bx.appendChild(bfListEl);bfRelEl=el("div");bx.appendChild(bfRelEl);
   var bar=el("div");bar.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px";
   bfStopB=el("button","btn dng","หยุด");bfStopB.type="button";bfStopB.onclick=function(){if(bfRun&&!bfRun.done)bfPost({type:"CANCEL"})};
   var again=el("button","btn pri","ดึงอีกครั้ง");again.type="button";again.onclick=bfStart;
@@ -667,15 +925,19 @@ function bfShow(){
   dt.appendChild(fld("ชื่อเจ้าของเพจ (คั่นด้วยคอมมา) — ข้อความของคนเหล่านี้จะไม่ถูกนับเป็น bid",io));
   dt.appendChild(fld("ระยะประมูลเมื่อเจ้าของยังไม่ประกาศเวลาปิด (ชม. นับจาก bid แรก)",ih));
   dt.appendChild(fld("Publish ขึ้น GitHub ทันทีหลังดึงเสร็จ",ia));
-  bx.appendChild(dt);ov.appendChild(bx);document.body.appendChild(ov);bfBox=ov}
- bfBox.style.display="block";bfUndoB.disabled=!(BF.last&&BF.last.changes&&BF.last.changes.length)}
-function bfStart(){
- if(bfRun&&!bfRun.done){bfShow();return}
- bfShow();bfListEl.textContent="";bfRows={};
+  var ie=document.createElement("input");ie.type="number";ie.min="0";ie.value=BF.every||0;ie.style.width="70px";ie.onchange=function(){var v=Math.floor(+ie.value)||0;if(v>0&&v<5)v=5;ie.value=v;BF.every=v;bfSave();bfSched();if(v>0&&!login)signIn().then(bfStatRender,bfStatRender)};
+  dt.appendChild(fld("ดึงอัตโนมัติทุกกี่นาที (0 = ปิด · ขั้นต่ำ 5) — ต้องเปิดหน้า admin นี้ค้างไว้",ie));
+  bx.appendChild(dt);ov.appendChild(bx);document.body.appendChild(ov);bfBox=ov;if(silent)ov.style.display="none"}
+ if(!silent)bfBox.style.display="block";bfUndoB.disabled=!(BF.last&&BF.last.changes&&BF.last.changes.length)}
+function bfStart(silent){
+ silent=silent===true;bfAutoRun=silent;
+ if(bfRun&&!bfRun.done){if(!silent)bfShow();return}
+ bfShow(silent);bfListEl.textContent="";bfRelEl.textContent="";bfRows={};
  var items=S.items.filter(function(it){return(it.status==="open"||it.status==="auction"||(it.status==="sold"&&!String(it.owner||"").trim()))&&/^https:\/\/(www\.)?deviantart\.com\//i.test(String(it.art||"").trim())});
  if(!items.length){bfMsg("ไม่มีชุดที่ต้องดึง (Open / On auction / Sold ที่ยังไม่มีเจ้าของ) ที่มีลิงก์ DeviantArt",true);return}
  bfMsg("กำลังตรวจ extension…");
  bfPing().then(function(p){
+  if(p)bfExtVer=String(p.version||"");
   if(!p){bfMsg("ไม่พบ extension “Vellichor Bid Fetcher” — ยังไม่ได้ติดตั้ง หรือหน้านี้เปิดจากไฟล์ในเครื่อง (file://) ซึ่งต้องเปิด “Allow access to file URLs” ใน chrome://extensions → Details ของ extension แล้วรีเฟรชหน้านี้",true);return}
   var list=[];
   items.forEach(function(it){var row=bfRow(it);if(BF.locks[it.key]){row.s.textContent="ล็อกอยู่ — ข้าม";return}list.push({key:it.key,code:it.code,url:String(it.art).trim()})});
@@ -690,22 +952,27 @@ window.addEventListener("message",function(e){
  else if(d.type==="CANCELLED"){bfRun.done=true;bfMsg("หยุดแล้ว — ยังไม่ได้อัปเดตอะไร",true)}
  else if(d.type==="DISCONNECT"){bfRun.done=true;bfMsg("การเชื่อมต่อกับ extension ขาด (อาจเพิ่งอัปเดต extension) — รีเฟรชหน้านี้แล้วลองใหม่",true)}});
 function bfFinish(){
- bfRun.done=true;
+ bfMsg("อ่านข้อมูลจาก DA เสร็จแล้ว — กำลังรวมกับ Discord…");
+ dcGatherAll(bfRun).then(bfFinish2,bfFinish2)}
+function bfFinish2(){
+ bfRun.done=true;var pend=[];
  var owners=String(BF.owners||"").split(/[,\s]+/).filter(Boolean),changes=[],fail=0,skipped=0,review=0;
  bfRun.list.forEach(function(x){
   var it=bfItem(x.key),g=bfRun.got[x.key];if(!it)return;
   if(!g||!g.ok||!g.comments.length){fail++;bfRowSet(x.key,"อ่านคอมเมนต์ไม่สำเร็จ"+(g&&g.error?": "+g.error:"")+" — ไม่แตะข้อมูลเดิม");return}
   var notes=[],idn=(x.url.match(/-(\d+)\/?(?:[?#].*)?$/)||[])[1];
   if(idn&&g.comments.every(function(c){return c.itemid&&c.itemid!==idn})){fail++;bfRowSet(x.key,"คอมเมนต์ที่อ่านได้ไม่ตรงกับงานนี้ — ข้าม");return}
-  var a=BidLogic.analyse(it,g.comments,{owners:owners,hours:BF.hours,now:Date.now()}),d=BidLogic.decide(it,a,!!BF.locks[it.key]),keys=Object.keys(d.set);
-  notes=d.notes.slice();if(keys.length&&d.est&&d.set.end)notes.push("เวลาปิดเป็นประมาณการ (เจ้าของยังไม่ประกาศ)");
+  var cmL=dcMerge(g.comments,bfRun.dc&&bfRun.dc[x.key],owners),a=BidLogic.analyse(it,cmL,{owners:owners,hours:BF.hours,now:Date.now()}),d=BidLogic.decide(it,a,!!BF.locks[it.key]),keys=Object.keys(d.set);
+  notes=d.notes.slice();if(bfRun.dcWarn&&bfRun.dcWarn[x.key])notes.push(bfRun.dcWarn[x.key]);(a.bids||[]).forEach(function(b){if(b.src==="discord"&&!b.relayed)pend.push({key:it.key,it:it,b:b})});if(keys.length&&d.est&&d.set.end)notes.push("เวลาปิดเป็นประมาณการ (เจ้าของยังไม่ประกาศ)");
   if(notes.length)review++;
   if(keys.length){var prev={};keys.forEach(function(k){prev[k]=it[k]});keys.forEach(function(k){it[k]=d.set[k]});changes.push({key:it.key,code:it.code,prev:prev})}
   var cur=a.found&&a.bid!=null?it.bid+" · "+it.bidder:"";
   bfRowSet(x.key,d.sum+(cur&&!keys.length?" ("+cur+")":"")+(a.end&&a.found?" · ปิด "+bfDate(a.end):""),notes)});
+ bfRelayShow(pend);bfAutoPostRun(pend);
  var sum=changes.length+" ชุดมีการเปลี่ยนแปลง"+(fail?" · อ่านไม่สำเร็จ "+fail:"")+(review?" · มี "+review+" ชุดที่ควรตรวจ":"");
  if(!changes.length){bfMsg("เสร็จแล้ว — "+sum,fail>0);return}
- BF.last={ts:Date.now(),changes:changes};bfSave();bfUndoB.disabled=false;changed();render();
+ BF.last={ts:Date.now(),changes:changes};bfSave();bfUndoB.disabled=false;changed();if(!(bfAutoRun&&/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||"")))render();
+ if(bfAutoRun){bfMsg("ดึงอัตโนมัติ — "+sum+" · อัปเดตเว็บสด (Live) แล้ว · ยังไม่ได้ Publish ขึ้น GitHub");return}
  if(!BF.auto){bfMsg("เสร็จแล้ว — "+sum+" · อัปเดตในร่างแล้ว ยังไม่ได้ Publish");return}
  bfPublish(sum)}
 function bfPublish(sum){
@@ -718,7 +985,7 @@ function bfUndo(){
  L.changes.forEach(function(c){var it=bfItem(c.key);if(!it)return;Object.keys(c.prev).forEach(function(k){it[k]=c.prev[k]});if(bfRows[c.key])bfRowSet(c.key,"ย้อนกลับแล้ว")});
  BF.last=null;bfSave();bfUndoB.disabled=true;changed();render();
  if(BF.auto)bfPublish("ย้อนกลับแล้ว");else bfMsg("ย้อนกลับในร่างแล้ว ยังไม่ได้ Publish")}
-$("#bidf").onclick=bfStart;
+$("#bidf").onclick=function(){bfStart()};bfSched();
 
 /* ---------- live update (Firebase) ---------- */
 var DB="https://vellichor-4c1d3-default-rtdb.asia-southeast1.firebasedatabase.app",APIKEY="AIzaSyAQsxGwDLF1zTsh-ofzijN20uc8E4RJZV8";
@@ -748,7 +1015,7 @@ function livePush(){
  liveTimer=setTimeout(function(){
   liveQueue=liveQueue.then(signIn).then(function(t){
    return fetch(DB+"/shop.json?auth="+t,{method:"PUT",body:JSON.stringify(JSON.stringify(clean()))})
-  }).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);stat("✓ Live updated · "+new Date().toLocaleTimeString())})
+  }).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);stat("✓ Live updated · "+new Date().toLocaleTimeString());bfStatRender()})
   .catch(function(e){stat("Live update failed: "+e.message,true)})},700)}
 var localChanged=changed;
 changed=function(){
