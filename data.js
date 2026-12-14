@@ -252,7 +252,7 @@ window.SHOP = {
       "thumb": "images/ad-019-thumb.webp",
       "gallery": "https://x.com/Renzero_621",
       "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-Auction-No.19-[OPEN]-1420359061",
-      "end": "2026-12-16T16:09:53.194Z",
+      "end": "2026-12-16T16:12:24.000Z",
       "key": "imxj964ke",
       "code": "AD-019",
       "name": "Adoptable 019",
@@ -261,7 +261,7 @@ window.SHOP = {
       "fit": "contain",
       "cutout": "images/ad-019-cut.webp",
       "bidderImg": "",
-      "bidTop": "[{\"user\":\"Mymelodyddd\",\"avatar\":\"\",\"bid\":\"$135.00 USD\"},{\"user\":\"Note\",\"avatar\":\"https://cdn.discordapp.com/avatars/573769245792665611/a_e1b780f66019e2a8369c1d7833248a02.png?size=64\",\"bid\":\"$100.00 USD\"}]",
+      "bidTop": "[{\"user\":\"Mymelodyddd\",\"avatar\":\"\",\"bid\":\"$135.00 USD\"},{\"user\":\"Note\",\"avatar\":\"\",\"bid\":\"$100.00 USD\"}]",
       "card": "images/ad-019-card.webp",
       "mini": "images/ad-019-mini.webp"
     },
