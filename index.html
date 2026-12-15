@@ -666,6 +666,26 @@ fromHash();
   start();
 })();
 
+/* ===== visit stats (daily counters) ===== */
+(function(){
+  if(ADMIN)return;
+  var D=new Date(Date.now()+25200000).toISOString().slice(0,10),inc={".sv":{increment:1}},b={},nd=false,ns=false;
+  try{nd=localStorage.getItem("vellichor-lastday")!==D;ns=!sessionStorage.getItem("vellichor-sess")}catch(e){return}
+  if(nd)b.u=inc;if(ns)b.v=inc;if(!nd&&!ns)return;
+  try{if(nd)localStorage.setItem("vellichor-lastday",D);if(ns)sessionStorage.setItem("vellichor-sess","1")}catch(e){}
+  var U="https://vellichor-4c1d3-default-rtdb.asia-southeast1.firebasedatabase.app/stats/daily/"+D+".json";
+  fetch(U,{method:"PATCH",body:JSON.stringify(b)}).catch(function(){});
+  if(!nd)return;
+  function ok(c){c=String(c||"").toUpperCase();if(!/^[A-Z]{2}$/.test(c)||c==="ZZ"||c==="XX")throw 0;return c}
+  function geo(){
+    try{var o=JSON.parse(localStorage.getItem("vellichor-cc")||"null");if(o&&o.c&&Date.now()-o.t<259200000)return Promise.resolve(o.c)}catch(e){}
+    return fetch("https://api.country.is/").then(function(r){return r.json()}).then(function(j){return ok(j.country)})
+    .catch(function(){return fetch("https://ipwho.is/").then(function(r){return r.json()}).then(function(j){return ok(j.country_code)})})
+    .then(function(c){try{localStorage.setItem("vellichor-cc",JSON.stringify({c:c,t:Date.now()}))}catch(e){}return c})
+  }
+  geo().then(function(c){var q={};q["c/"+c]=inc;return fetch(U,{method:"PATCH",body:JSON.stringify(q)})}).catch(function(){});
+})();
+
 /* ===== live update (Firebase) ===== */
 if(!ADMIN&&window.EventSource){
   new EventSource("https://vellichor-4c1d3-default-rtdb.asia-southeast1.firebasedatabase.app/shop.json").addEventListener("put",function(e){
