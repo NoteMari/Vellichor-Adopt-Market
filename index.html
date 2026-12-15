@@ -149,6 +149,8 @@ button,.btn{font-weight:700;color:var(--accent);background:var(--card);border:1.
 button[aria-pressed=true],button.primary,.primary{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 6px 14px rgba(90,63,181,.35)}
 .btn.da{color:#04210d;background:#05cc47;border-color:#05cc47}
 .btn.da.off{color:var(--mute);background:transparent;border:2px dashed var(--line)}
+.btn.dc{background:#5661e9;border-color:#5661e9;color:#fff;font-size:17px;font-weight:700;padding:14px 32px;box-shadow:0 4px 14px rgba(86,97,233,.35)}
+.btn.dc:hover{background:#6e79f0;border-color:#6e79f0}
 .btn.off{color:var(--mute)}
 .ico{padding:0;border-radius:12px}
 .content{background:var(--panel);border:1px solid var(--panelline);border-radius:28px;padding:clamp(14px,2vw,24px);box-shadow:var(--sh);margin-bottom:20px}
@@ -311,6 +313,7 @@ function openLightbox(it,src){var d=$("lb");if(!d){d=document.createElement("dia
   i.animate([{transform:"translate("+(r.left+r.width/2-f.left-f.width/2)+"px,"+(r.top+r.height/2-f.top-f.height/2)+"px) scale("+(r.width/f.width)+")",opacity:.4},{transform:"none",opacity:1}],{duration:340,easing:"cubic-bezier(.2,.8,.2,1)"})};
   if(i.complete)go();else i.onload=go}}
 function pill(it){return el("span","pill s-"+it.status,LABEL[it.status]||it.status)}
+var DISCORD_URL="https://discord.gg/Z64P9C2Dd";
 function ext(box,cls,text,u){if(https(u)){var a=el("a","btn "+cls,text);a.href=u;a.target="_blank";a.rel="noopener";box.appendChild(a)}else box.appendChild(el("span","btn off",text+" (coming soon)"))}
 function editBtn(it,stop){var e=el("button","edit","แก้ไข");e.onclick=function(ev){if(stop)ev.stopPropagation();openForm(it)};return e}
 function detail(it){
@@ -320,7 +323,7 @@ function detail(it){
  add("Artist",it.artist);if(https(it.gallery)){m.appendChild(el("dt",null,"Artist Gallery"));var gd=el("dd"),ga=el("a",null,it.gallery.replace(/^https:\/\/(www\.)?/,"").replace(/\/$/,""));ga.href=it.gallery;ga.target="_blank";ga.rel="noopener";gd.appendChild(ga);m.appendChild(gd)}if(it.status==="sold")add("Owner",it.owner);
  add(it.status==="closed"||it.status==="sold"?"Final bid":"Current bid",it.bid);i.appendChild(m);
  if(it.status==="auction"&&it.end)i.appendChild(countdown(it));
- var lk=el("div","links");ext(lk,"da",it.status==="open"||it.status==="auction"?"BID HERE":"View on DeviantArt",it.art);i.appendChild(lk);
+ var lk=el("div","links"),live=it.status==="open"||it.status==="auction";ext(lk,"da",live?"Bid in Deviantart":"View on DeviantArt",it.art);if(live)ext(lk,"dc","Bid on Discord",DISCORD_URL);i.appendChild(lk);
  var bc=bidList(it);if(bc)i.appendChild(bc);
  if(ADMIN)i.appendChild(editBtn(it));var body=el("div","body");body.appendChild(i);
  d.appendChild(body);return d}
