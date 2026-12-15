@@ -43,6 +43,11 @@ window.SHOP = {
       "name": "IsoldeXX",
       "image": "images/artist-isoldexx.webp",
       "url": "https://x.com/XanDerAlexxx"
+    },
+    {
+      "name": "Doyle",
+      "image": "images/artist-doyle.webp",
+      "url": "https://x.com/Doyle_2305"
     }
   ],
   "items": [
@@ -316,32 +321,6 @@ window.SHOP = {
       "cutout": "images/ad-021-cut.webp",
       "bidderImg": "",
       "bidTop": ""
-    },
-    {
-      "status": "open",
-      "artist": "",
-      "owner": "",
-      "bid": "",
-      "bidder": "",
-      "sb": "100 USD",
-      "ab": "600 USD",
-      "mi": "5 USD",
-      "rewards": "",
-      "image": "images/ad-022.webp",
-      "thumb": "",
-      "gallery": "",
-      "art": "",
-      "end": "",
-      "key": "imxolua3l",
-      "code": "AD-022",
-      "name": "Adoptable 022",
-      "order": 10,
-      "featured": false,
-      "card": "images/ad-022-card.webp",
-      "mini": "images/ad-022-mini.webp",
-      "bidderImg": "",
-      "bidTop": "",
-      "cutout": ""
     }
   ]
 };
