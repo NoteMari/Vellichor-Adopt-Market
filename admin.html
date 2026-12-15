@@ -1328,7 +1328,7 @@ function jobForm(id){
       if(!v.title||!v.date){toast("กรุณาใส่วันที่และชื่องาน",true);return Promise.reject()}
       var c=arr("customers").filter(function(x){return norm(x.name)===norm(v.customer)})[0],p;
       if(v.customer&&!c){var cid=uid();p=put("customers",cid,{name:v.customer,created:today()}).then(function(){return cid})}else p=Promise.resolve(c&&c.id);
-      return p.then(function(cid){v.customerId=cid||"";return put("jobs",id||uid(),v)})},
+      return p.then(function(cid){v.customerId=cid||"";var o=id&&S.jobs[id];if(o&&o.webKey){v.webKey=o.webKey;v.webSnap=o.webSnap}return put("jobs",id||uid(),v)})},
     id?function(){return del("jobs",id)}:null,
     function(v){var b=blMatch(v.customer,"",ix);return b?"⚠ ลูกค้ารายนี้อยู่ใน BLACKLIST"+(b.reason?" — "+b.reason:""):""},
     {cl:cus})}
@@ -1356,9 +1356,13 @@ function blForm(id,pre){
 
 
 /* ================= ดึงข้อมูลจากเว็บ (S ของ admin) ================= */
+/* ชื่อ Artist แบบคู่ → นับเป็นของใคร (แก้/เพิ่มที่นี่) */
+var ARTIST_ALIAS={"mari&blackgeneride":"MaRi"};
+function aliasKey(n){return String(n||"").toLowerCase().replace(/\s+/g,"").replace(/\+|＆/g,"&")}
+function aliasOf(n){return ARTIST_ALIAS[aliasKey(n)]||""}
 function webArtists(shop){
   var seen={},out=[];
-  (shop.artists||[]).forEach(function(a){var n=String(a&&a.name||"").trim(),k=norm(n);if(!k||seen[k])return;seen[k]=1;
+  (shop.artists||[]).forEach(function(a){var n=String(a&&a.name||"").trim(),k=norm(n);if(!k||seen[k]||aliasOf(n))return;seen[k]=1;
     out.push({name:n,role:"ศิลปิน",link:String(a.url||""),share:100,contact:"",note:"นำเข้าจากเว็บ (Artist Member)",_info:a.url?"มีลิงก์ portfolio":""})});
   return out}
 /* ---- Realtime sync: เว็บ (admin S) → หลังบ้าน ---- */
@@ -1368,7 +1372,7 @@ var AUTO_PREFIX="นำเข้าจากเว็บ";
 function hid(prefix,name){var k=norm(name),h=5381;for(var i=0;i<k.length;i++)h=((h<<5)+h+k.charCodeAt(i))>>>0;return prefix+h.toString(36)}
 function webSig(shop){
   return JSON.stringify([(shop.artists||[]).map(function(a){return[a&&a.name,a&&a.url]}),
-    (shop.items||[]).map(function(i){return[i.key,i.code,i.name,i.status,i.owner,i.bidder]})])}
+    (shop.items||[]).map(function(i){return[i.key,i.code,i.name,i.status,i.owner,i.bidder,i.artist,i.bid,i.end]})])}
 function isAuto(x){return !!x.webName}
 function plainPerson(x){return x.role==="ศิลปิน"&&+x.share===100&&!x.contact}
 function plainCust(x){return !x.link&&!x.contact&&String(x.note||"").indexOf(AUTO_PREFIX)===0}
@@ -1432,6 +1436,42 @@ function bidSummary(c){
   if(l.length)h+='<div><span class="tag c">เคย Bid</span> '+srt(l).map(lab).join(" · ")+'</div>';
   return h}
 function bidText(c){return bidSummary(c).replace(/<[^>]*>/g," ")}
+/* ---- งาน = ชุด adopt ในเว็บ (1 ชุด = 1 งาน) ---- */
+var JSTAT={open:"queue",auction:"working",closed:"working",sold:"done"};
+function parsePrice(b){
+  var t=String(b||""),m=t.match(/\d[\d,]*(?:\.\d+)?/);
+  var v=m?parseFloat(m[0].replace(/,/g,"")):0;
+  var cur=/฿|THB|บาท/i.test(t)?"THB":"USD";
+  return{v:v||0,cur:cur}}
+function jobDate(it){
+  var d=it.end?new Date(it.end):null;
+  if(d&&!isNaN(d)){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+  return today()}
+function syncJobs(shop,patch,st){
+  var pByName={},cByName={},byKey={};
+  Object.keys(S.people).forEach(function(id){pByName[norm(S.people[id].name)]=id});
+  Object.keys(S.customers).forEach(function(id){cByName[norm(S.customers[id].name)]=id});
+  Object.keys(S.jobs).forEach(function(id){var k=S.jobs[id].webKey;if(k)byKey[k]=id});
+  (shop.items||[]).forEach(function(it){
+    if(!it.key)return;
+    var O=String(it.owner||"").trim(),B=String(it.bidder||"").trim();
+    var W=O||(it.status==="sold"&&B?B:"");
+    var pr=parsePrice(it.bid),art=norm(aliasOf(it.artist)||it.artist);
+    var web={
+      title:(it.code?it.code+" · ":"")+(it.name||""),
+      personId:art&&pByName[art]||"",
+      customer:W,customerId:W&&cByName[norm(W)]||"",
+      price:pr.v,cur:pr.cur,
+      status:JSTAT[it.status]||"queue"};
+    var id=byKey[it.key];
+    if(!id){
+      var nid="j"+String(it.key).replace(/[.$#\[\]\/]/g,"_");
+      patch[nid]=Object.assign({date:jobDate(it),note:"",webKey:it.key,webSnap:Object.assign({},web)},web);st.add++;return}
+    var j=S.jobs[id],nj=Object.assign({},j),snap=j.webSnap||{},ch=false;
+    Object.keys(web).forEach(function(f){
+      if(String(j[f]==null?"":j[f])===String(snap[f]==null?"":snap[f])&&String(j[f]==null?"":j[f])!==String(web[f])){nj[f]=web[f];ch=true}});
+    var ns=Object.assign({},snap,web);
+    if(ch||JSON.stringify(ns)!==JSON.stringify(snap)){nj.webSnap=ns;patch[id]=nj;if(ch)st.upd++;else st.snap=1}})}
 function pushPatch(coll,patch){
   var ids=Object.keys(patch);if(!ids.length)return Promise.resolve();
   var body={};ids.forEach(function(i){body[i]=patch[i]});
@@ -1444,9 +1484,12 @@ function syncNow(manual){
   SYNC.busy=true;var sig=webSig(shop);
   var pp={},cp={},sp={add:0,upd:0,del:0,bl:[]},sc={add:0,upd:0,del:0,bl:[]};
   syncPeople(shop,pp,sp);syncCustomers(shop,cp,sc);
+  var sj={add:0,upd:0};
   return Promise.all([pushPatch("people",pp),pushPatch("customers",cp)]).then(function(){
+    var jp={};syncJobs(shop,jp,sj);return pushPatch("jobs",jp)}).then(function(){
     SYNC.sig=sig;SYNC.last=Date.now();
-    var n=sp.add+sp.upd+sp.del+sc.add+sc.upd+sc.del,parts=[];
+    var n=sp.add+sp.upd+sp.del+sc.add+sc.upd+sc.del+sj.add+sj.upd,parts=[];
+    if(sj.add||sj.upd)parts.push("งาน +"+sj.add+" อัปเดต "+sj.upd);
     if(sp.add||sp.upd||sp.del)parts.push("คนในทีม +"+sp.add+" อัปเดต "+sp.upd);
     if(sc.add||sc.upd||sc.del)parts.push("ลูกค้า +"+sc.add+" อัปเดต "+sc.upd);
     SYNC.msg=n?parts.join(" · "):"ข้อมูลตรงกับเว็บแล้ว";
@@ -1511,8 +1554,8 @@ function vDash(v){
   // per person
   var ps=personStats(jobs),keys=Object.keys(ps).sort(function(a,b){return ps[b].rev-ps[a].rev});
   var tr=keys.map(function(k){var s=ps[k],p=S.people[k],sh=p&&p.share!=null&&p.share!==""?+p.share:100,earn=s.rev*sh/100;
-    return'<tr><td>'+esc(personName(k))+'</td><td class="n">'+s.n+'</td><td class="n">'+s.open+'</td><td class="n">'+s.paid+'</td><td class="n">'+money(s.rev)+'</td><td class="n">'+sh+'%</td><td class="n"><b>'+money(earn)+'</b></td><td class="n">'+money(s.rev-earn)+'</td><td class="n">'+money(s.owed)+'</td></tr>'}).join("");
-  h+='<div class="card"><h2>งานและรายได้ของแต่ละคน</h2><div class="tw"><table><thead><tr><th>คน</th><th class="n">งานทั้งหมด</th><th class="n">ยังไม่เสร็จ</th><th class="n">จ่ายแล้ว</th><th class="n">ยอดรวมงาน</th><th class="n">ส่วนแบ่ง</th><th class="n">รายได้คนนี้</th><th class="n">ส่วนที่เหลือ</th><th class="n">ค้างรับ</th></tr></thead><tbody>'+(tr||'<tr><td colspan="9" class="empty">ยังไม่มีงาน</td></tr>')+'</tbody></table></div></div>';
+    return'<tr><td>'+esc(personName(k))+'</td><td class="n">'+s.n+'</td><td class="n">'+s.paid+'</td><td class="n">'+money(s.rev)+'</td><td class="n">'+sh+'%</td><td class="n"><b>'+money(earn)+'</b></td><td class="n">'+money(s.rev-earn)+'</td><td class="n">'+money(s.owed)+'</td></tr>'}).join("");
+  h+='<div class="card"><h2>งานและรายได้ของแต่ละคน</h2><div class="tw"><table><thead><tr><th>คน</th><th class="n">งานทั้งหมด</th><th class="n">จ่ายแล้ว</th><th class="n">ยอดรวมงาน</th><th class="n">ส่วนแบ่ง</th><th class="n">รายได้คนนี้</th><th class="n">ส่วนที่เหลือ</th><th class="n">ค้างรับ</th></tr></thead><tbody>'+(tr||'<tr><td colspan="8" class="empty">ยังไม่มีงาน</td></tr>')+'</tbody></table></div></div>';
   // top customers
   var cs={};live.forEach(function(j){if(!j.customer)return;var k=norm(j.customer);cs[k]=cs[k]||{name:j.customer,n:0,sum:0};cs[k].n++;if(j.status==="paid")cs[k].sum+=toBase(j)});
   var top=Object.keys(cs).map(function(k){return cs[k]}).sort(function(a,b){return b.sum-a.sum}).slice(0,8);
@@ -1545,13 +1588,13 @@ function vJobs(v){
 function vPeople(v){
   var ps=personStats(arr("jobs"));
   var rows=arr("people").sort(function(a,b){return a.name.localeCompare(b.name)}).map(function(p){var s=ps[p.id]||{n:0,rev:0,open:0},sh=p.share!=null&&p.share!==""?+p.share:100;
-    return'<tr data-id="'+esc(p.id)+'"><td><b>'+esc(p.name)+'</b>'+(p.link?'<div class="mute">'+esc(p.link)+'</div>':"")+'</td><td>'+esc(p.role)+'</td><td class="n">'+s.n+'</td><td class="n">'+s.open+'</td><td class="n">'+money(s.rev)+'</td><td class="n">'+sh+'%</td><td>'+esc(p.contact)+'</td></tr>'}).join("");
-  v.innerHTML='<div class="card"><div class="tools"><h2 style="margin:0">คนในทีม</h2><span class="sp"></span><button class="btn" id="web" type="button" title="ดึงรายชื่อ Artist Member จากข้อมูลเว็บ">⬇ ดึง Artist จากเว็บ</button><button class="btn pri" id="add">＋ เพิ่มคน</button></div><div class="tw"><table><thead><tr><th>ชื่อ</th><th>หน้าที่</th><th class="n">งาน</th><th class="n">ยังไม่เสร็จ</th><th class="n">ยอดรวมงาน</th><th class="n">ส่วนแบ่ง</th><th>ติดต่อ / บัญชี</th></tr></thead><tbody>'+(rows||'<tr><td colspan="7" class="empty">ยังไม่มีคนในทีม — กด "เพิ่มคน"</td></tr>')+'</tbody></table></div></div>';
+    return'<tr data-id="'+esc(p.id)+'"><td><b>'+esc(p.name)+'</b>'+(p.link?'<div class="mute">'+esc(p.link)+'</div>':"")+'</td><td>'+esc(p.role)+'</td><td class="n">'+s.n+'</td><td class="n">'+money(s.rev)+'</td><td class="n">'+sh+'%</td><td>'+esc(p.contact)+'</td></tr>'}).join("");
+  v.innerHTML='<div class="card"><div class="tools"><h2 style="margin:0">คนในทีม</h2><span class="sp"></span><button class="btn" id="web" type="button" title="ซิงก์ Artist Member จากเว็บทันที (ปกติซิงก์เองอัตโนมัติ)">⇄ ซิงก์ตอนนี้</button><button class="btn pri" id="add">＋ เพิ่มคน</button></div><div class="tw"><table><thead><tr><th>ชื่อ</th><th>หน้าที่</th><th class="n">งาน</th><th class="n">ยอดรวมงาน</th><th class="n">ส่วนแบ่ง</th><th>ติดต่อ / บัญชี</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6" class="empty">ยังไม่มีคนในทีม — กด "เพิ่มคน"</td></tr>')+'</tbody></table></div></div>';
   $("#add").onclick=function(){personForm()};$("#web").onclick=function(){syncNow(true).then(function(){render();toast(SYNC.msg)})};
   v.querySelector("tbody").onclick=function(e){var r=e.target.closest("tr[data-id]");if(r)personForm(r.dataset.id)}}
 
 function vCust(v){
-  v.innerHTML='<div class="card"><div class="tools"><input type="search" id="q" placeholder="ค้นหาลูกค้า (ชื่อ / ลิงก์ / ติดต่อ / หมายเหตุ)" value="'+esc(UI.cq)+'"><span class="sp"></span><button class="btn" id="web" type="button" title="ดึงชื่อเจ้าของ / ผู้ bid จากข้อมูลเว็บ">⬇ ดึงลูกค้าจากเว็บ</button><button class="btn pri" id="add">＋ เพิ่มลูกค้า</button></div><div class="tw"><table><thead><tr><th>ชื่อ</th><th>ลิงก์</th><th>ติดต่อ</th><th>สถานะจากเว็บ</th><th class="n">งาน</th><th class="n">ยอดจ่ายแล้ว</th><th>หมายเหตุ</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div class="mute" id="sum"></div></div>';
+  v.innerHTML='<div class="card"><div class="tools"><input type="search" id="q" placeholder="ค้นหาลูกค้า (ชื่อ / ลิงก์ / ติดต่อ / หมายเหตุ)" value="'+esc(UI.cq)+'"><span class="sp"></span><button class="btn" id="web" type="button" title="ซิงก์ชื่อเจ้าของ / ผู้ bid จากเว็บทันที (ปกติซิงก์เองอัตโนมัติ)">⇄ ซิงก์ตอนนี้</button><button class="btn pri" id="add">＋ เพิ่มลูกค้า</button></div><div class="tw"><table><thead><tr><th>ชื่อ</th><th>ลิงก์</th><th>ติดต่อ</th><th>สถานะจากเว็บ</th><th class="n">งาน</th><th class="n">ยอดจ่ายแล้ว</th><th>หมายเหตุ</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div class="mute" id="sum"></div></div>';
   var ix=blIndex(),jobs=arr("jobs");
   function fill(){
     var q=UI.cq.toLowerCase(),list=arr("customers").filter(function(c){return!q||[c.name,c.link,c.contact,c.note,bidText(c)].join(" ").toLowerCase().indexOf(q)>=0}).sort(function(a,b){return a.name.localeCompare(b.name)});
