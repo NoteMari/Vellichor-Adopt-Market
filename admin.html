@@ -507,7 +507,7 @@ function dcRoomName(r){return r==="nsfw"?"auction-nsfw (18+)":"auction"}
 var DC_FOOT=["Credit the artists above. You may regift, retrade or resell the character. No AI training. No refunds.","How to bid: reply to the \"BID HERE\" post. Bid only if you can pay.","Payment: PayPal only, within 48 hours of the auction ending. Open a ticket in #open-a-ticket with the ID."];
 function dcSave(){try{localStorage.setItem(DKEY,JSON.stringify(DC))}catch(e){}}
 function dcSentAll(){try{return JSON.parse(localStorage.getItem(DSENT)||"{}")||{}}catch(e){return{}}}
-function dcSentSet(key,v){var a=dcSentAll();a[key]=v;try{localStorage.setItem(DSENT,JSON.stringify(a))}catch(e){}}
+function dcSentSet(key,v){var a=dcSentAll();a[key]=v;try{localStorage.setItem(DSENT,JSON.stringify(a))}catch(e){}botSync()}
 function dcHook(room){var m=String((room==="nsfw"?DC.hook18:DC.hook)||"").trim().match(/^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/(\d+)\/([\w-]+)/);return m?{base:"https://discord.com/api/webhooks/"+m[1]+"/"+m[2]}:null}
 function dcText(it){
  var head=[],rw=[],tail=[];
@@ -699,7 +699,7 @@ function dcReply(url,text,post){return new Promise(function(ok){var id="r"+Date.
  setTimeout(function(){if(dcReplyWait[id]){delete dcReplyWait[id];ok({ok:false,posted:false,error:"extension ไม่ตอบ — ติดตั้งเวอร์ชัน 0.4.0 แล้วกด Reload และรีเฟรชหน้านี้หรือยัง?"})}},150000)})}
 function verGE(a,b){a=String(a||"0").split(".").map(Number);b=String(b).split(".").map(Number);for(var i=0;i<3;i++){var x=a[i]||0,y=b[i]||0;if(x!==y)return x>y}return true}
 function bfAutoPostRun(pend){
- if(!BF.autoPost||bfPosting)return;
+ if(cloudAlive||!BF.autoPost||bfPosting)return;
  var todo=pend.filter(function(p){return!dcRelayedAll()[p.b.mid]});
  if(!todo.length)return;
  if(!verGE(bfExtVer,"0.4.0")){bfLastWarn="โพสต์อัตโนมัติต้องใช้ extension 0.4.0 (ตอนนี้ "+(bfExtVer||"?")+") — Reload extension แล้วรีเฟรชหน้านี้";bfStatRender();return}
@@ -779,7 +779,7 @@ function bfDaShow(pend){
   bar.appendChild(go);bar.appendChild(dn);r.appendChild(bar);r.appendChild(m);bfDaEl.appendChild(r)});
  all.onclick=function(){all.disabled=true;var c=Promise.resolve();btns.forEach(function(f){c=c.then(f).then(function(){return new Promise(function(x){setTimeout(x,1200)})})});c.then(function(){all.disabled=false})}}
 function bfDaAutoRun(pend){
- if(!BF.autoDc||bfDaPosting)return;
+ if(cloudAlive||!BF.autoDc||bfDaPosting)return;
  var todo=dcDaTodo(pend);if(!todo.length)return;
  bfDaPosting=true;var chain=Promise.resolve(),okN=0,failN=0,lastErr="";
  todo.forEach(function(p){chain=chain.then(function(){
@@ -853,7 +853,7 @@ var BidLogic=(function(){
   sub.forEach(function(w){
    var c=w.c,t=Date.parse(c.iso),txt=c.text||"";
    if(owners.indexOf(lc(c.user))>=0){
-    var wm=txt.match(/^\s*winner\b\W*@?\s*([A-Za-z0-9_-]{2,})/i);
+    var wm=txt.match(/^\s*winner\b[\s:\-\u2013\u2014,.!]*@?\s*([^\n\r]+?)\s*(?:[\n\r]|$)/i);
     if(wm)winner={user:wm[1]};
     if(/will\s+(?:close|end)|clos(?:e|es|ing)\s+on|ends?\s+on/i.test(txt)){var e=parseClose(txt);if(e){endMs=Date.parse(e);endExact=true}}
     return}
@@ -873,8 +873,8 @@ var BidLogic=(function(){
    var tm={};bids.forEach(function(b){var k=lc(b.user);tm[k]={v:b.v,user:b.user,avatar:b.avatar||(tm[k]&&tm[k].avatar)||""}});
    res.top=Object.keys(tm).map(function(k){return tm[k]}).sort(function(a,b){return b.v-a.v}).slice(0,5);
   if(winner){
-   var wl=lc(winner.user),wb=null;bids.forEach(function(b){if(lc(b.user)===wl)wb=b});
-   res.status="closed";res.bidder=wb?wb.user:winner.user;res.bid=wb?wb.v:null;res.avatar=wb?wb.avatar:"";
+   var wl=lc(winner.user),wb=null,ws=0;bids.forEach(function(b){var u=lc(b.user),sc=0;if(!u)return;if(wl===u)sc=3;else if(wl.indexOf(u)===0&&!/[\p{L}\p{N}_-]/u.test(wl.charAt(u.length)))sc=2+u.length/1000;else if(u.split(/[^\p{L}\p{N}_-]+/u).indexOf(wl)>=0)sc=1;if(sc&&sc>=ws){ws=sc;wb=b}});
+   res.status="closed";res.bidder=wb?wb.user:winner.user.split(/\s+/)[0];res.bid=wb?wb.v:null;res.avatar=wb?wb.avatar:"";
    if(!wb)notes.push("ประกาศ Winner @"+winner.user+" แต่ไม่พบ bid ที่ผ่านเงื่อนไขของคนนี้ในเธรด");
    else if(best&&best!==wb)notes.push("ผู้ชนะไม่ใช่ผู้ bid สูงสุดที่อ่านได้ ("+best.user+" "+best.v+") ตรวจเอง")}
   else if(best){res.status=it.status==="open"?"auction":it.status;res.bidder=best.user;res.bid=best.v;res.avatar=best.avatar||""}
@@ -956,7 +956,7 @@ function bfRow(it){
  var top=el("div");top.style.cssText="display:flex;gap:8px;align-items:center";
  var nm=el("b","",(it.code||"")+" "+(it.name||""));nm.style.flex="1";
  var lab=el("label","","ล็อก");lab.title="ล็อกแล้วจะไม่ถูกดึงทับ";lab.style.cssText="font-size:12px;display:flex;gap:4px;align-items:center;cursor:pointer";
- var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!BF.locks[it.key];cb.onchange=function(){if(cb.checked)BF.locks[it.key]=1;else delete BF.locks[it.key];bfSave()};lab.insertBefore(cb,lab.firstChild);
+ var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!BF.locks[it.key];cb.onchange=function(){if(cb.checked)BF.locks[it.key]=1;else delete BF.locks[it.key];bfSave();BOTLOCKQ[it.key]=cb.checked?1:null;botSync()};lab.insertBefore(cb,lab.firstChild);
  top.appendChild(nm);top.appendChild(lab);r.appendChild(top);
  var s=el("div","hint","");var n=el("div");n.style.cssText="font-size:12px;color:var(--danger,#b00);margin-top:2px;white-space:pre-line";
  r.appendChild(s);r.appendChild(n);bfListEl.appendChild(r);bfRows[it.key]={s:s,n:n};return bfRows[it.key]}
@@ -1046,12 +1046,40 @@ function bfUndo(){
  if(BF.auto)bfPublish("ย้อนกลับแล้ว");else bfMsg("ย้อนกลับในร่างแล้ว ยังไม่ได้ Publish")}
 $("#bidf").onclick=function(){bfStart()};bfSched();
 
+/* ---------- cloud Worker sync (vellichor-cloud): thread map + locks go UP, bid fields come DOWN ---------- */
+var botDirty=true,cloudAlive=false,cloudTimer=null,BOTLOCKQ={},CSEEN=(function(){try{return JSON.parse(localStorage.getItem("vellichor-cloudseen")||"{}")||{}}catch(e){return{}}})();
+function botSync(){
+ if(!login||Date.now()-login.at>50*60*1000){botDirty=true;return Promise.resolve()}
+ var t=login.token,sent=dcSentAll(),locks={},k;
+ for(k in (BF.locks||{}))if(BF.locks[k])locks[k]=1;
+ for(k in BOTLOCKQ)locks[k]=BOTLOCKQ[k];
+ var q=BOTLOCKQ;BOTLOCKQ={};
+ function pa(path,o){return Object.keys(o).length?fetch(DB+path+".json?auth="+t,{method:"PATCH",body:JSON.stringify(o)}):Promise.resolve({ok:true})}
+ return Promise.all([pa("/bot/sent",sent),pa("/bot/locks",locks)]).then(function(rs){
+  if(rs.some(function(r){return!r.ok}))throw new Error("HTTP "+rs.map(function(r){return r.status}).join("/"));botDirty=false})
+ .catch(function(e){botDirty=true;for(var x in q)if(!(x in BOTLOCKQ))BOTLOCKQ[x]=q[x];stat("ส่งข้อมูลให้ Worker ไม่สำเร็จ: "+e.message+" (เช็ก Firebase rules ของ /bot)",true)})}
+function cloudMerge(t){
+ function g(p){return fetch(DB+p+".json?auth="+t).then(function(r){return r.ok?r.json():null})}
+ return Promise.all([g("/bot/fields"),g("/bot/status")]).then(function(x){
+  var f=x[0]||{},st=x[1]||{},n=0;
+  cloudAlive=!!(st.ts&&Date.now()-st.ts<10*60*1000);
+  Object.keys(f).forEach(function(k){var c=f[k],it=bfItem(k);if(!it||!c||!(c.at>(CSEEN[k]||0)))return;
+   Object.keys(c).forEach(function(fl){if(fl!=="at")it[fl]=c[fl]});CSEEN[k]=c.at;n++});
+  if(n){try{localStorage.setItem("vellichor-cloudseen",JSON.stringify(CSEEN))}catch(e){}dirty=true;persist()}
+  return n}).catch(function(){return 0})}
+function cloudPoll(){
+ clearTimeout(cloudTimer);if(!login)return;
+ signIn().then(cloudMerge).then(function(n){
+  if(n){var a=document.activeElement;if(!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName||"")))render();stat("☁ รับข้อมูลจาก Worker "+n+" ชุด · "+new Date().toLocaleTimeString())}
+  bfStatRender()},function(){});
+ cloudTimer=setTimeout(cloudPoll,60000)}
+
 /* ---------- live update (Firebase) ---------- */
 var DB="https://vellichor-4c1d3-default-rtdb.asia-southeast1.firebasedatabase.app",APIKEY="AIzaSyAQsxGwDLF1zTsh-ofzijN20uc8E4RJZV8";
 var login=null,loginWait=null,liveTimer=null,livePending=false,liveQueue=Promise.resolve();
 function fbAuth(email,pass){
  return fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+APIKEY,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email,password:pass,returnSecureToken:true})})
- .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error((j.error&&j.error.message)||"login failed");login={email:email,pass:pass,token:j.idToken,at:Date.now()};return j.idToken})})}
+ .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error((j.error&&j.error.message)||"login failed");login={email:email,pass:pass,token:j.idToken,at:Date.now()};setTimeout(botSync,0);setTimeout(cloudPoll,0);return j.idToken})})}
 function askLogin(){
  if(loginWait)return loginWait;
  loginWait=new Promise(function(ok,no){
@@ -1073,7 +1101,7 @@ function livePush(){
  livePending=false;clearTimeout(liveTimer);
  liveTimer=setTimeout(function(){
   liveQueue=liveQueue.then(signIn).then(function(t){
-   return fetch(DB+"/shop.json?auth="+t,{method:"PUT",body:JSON.stringify(JSON.stringify(clean()))})
+   return cloudMerge(t).then(function(){return fetch(DB+"/shop.json?auth="+t,{method:"PUT",body:JSON.stringify(JSON.stringify(clean()))})})
   }).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);stat("✓ Live updated · "+new Date().toLocaleTimeString());bfStatRender()})
   .catch(function(e){stat("Live update failed: "+e.message,true)})},700)}
 var localChanged=changed;
