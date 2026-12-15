@@ -1213,7 +1213,7 @@ function cloudPoll(){
 
 
 /* ---------- Back Office (งาน / รายได้ / ลูกค้า / Blacklist) — อยู่ใน Shadow DOM แยก CSS, ใช้ login เดียวกับ admin ---------- */
-var BO=(function(){
+var BO=(function(getShop){
 "use strict";
 var HOST=null,loaded=false,loading=false;
 
@@ -1308,7 +1308,7 @@ function personForm(id){
     {k:"share",label:"ส่วนแบ่งรายได้ของคนนี้ (%)",type:"number",def:100},
     {k:"contact",label:"ช่องทางติดต่อ / บัญชีรับเงิน"},
     {k:"note",label:"หมายเหตุ",type:"textarea",wide:1}],p,
-    function(v){if(!v.name){toast("กรุณาใส่ชื่อ",true);return Promise.reject()}return put("people",id||uid(),v)},
+    function(v){if(!v.name){toast("กรุณาใส่ชื่อ",true);return Promise.reject()}if(id&&S.people[id].webName)v.webName=S.people[id].webName;return put("people",id||uid(),v)},
     id?function(){var n=arr("jobs").filter(function(j){return j.personId===id}).length;if(n&&!confirm("คนนี้มีงาน "+n+" รายการ งานจะยังอยู่แต่ชื่อจะแสดงเป็น (ถูกลบแล้ว) ต้องการลบต่อหรือไม่?"))return Promise.reject();return del("people",id)}:null)}
 
 function jobForm(id){
@@ -1340,7 +1340,7 @@ function custForm(id){
     {k:"link",label:"ลิงก์ DA / โซเชียล"},
     {k:"contact",label:"ช่องทางติดต่อ (Discord / อีเมล ฯลฯ)",wide:1},
     {k:"note",label:"หมายเหตุ",type:"textarea",wide:1}],c,
-    function(v){if(!v.name){toast("กรุณาใส่ชื่อ",true);return Promise.reject()}v.created=c.created||today();return put("customers",id||uid(),v)},
+    function(v){if(!v.name){toast("กรุณาใส่ชื่อ",true);return Promise.reject()}v.created=c.created||today();if(c.webName)v.webName=c.webName;if(c.webBids)v.webBids=c.webBids;return put("customers",id||uid(),v)},
     id?function(){return del("customers",id)}:null,
     function(v){var b=blMatch(v.name,v.link,ix);return b?"⚠ ตรงกับรายชื่อใน BLACKLIST"+(b.reason?" — "+b.reason:""):""})}
 
@@ -1353,6 +1353,124 @@ function blForm(id,pre){
     {k:"date",label:"วันที่เพิ่ม",type:"date"}],b,
     function(v){if(!v.name&&!v.link){toast("กรุณาใส่ชื่อหรือลิงก์",true);return Promise.reject()}return put("blacklist",id||uid(),v)},
     id?function(){return del("blacklist",id)}:null)}
+
+
+/* ================= ดึงข้อมูลจากเว็บ (S ของ admin) ================= */
+function webArtists(shop){
+  var seen={},out=[];
+  (shop.artists||[]).forEach(function(a){var n=String(a&&a.name||"").trim(),k=norm(n);if(!k||seen[k])return;seen[k]=1;
+    out.push({name:n,role:"ศิลปิน",link:String(a.url||""),share:100,contact:"",note:"นำเข้าจากเว็บ (Artist Member)",_info:a.url?"มีลิงก์ portfolio":""})});
+  return out}
+/* ---- Realtime sync: เว็บ (admin S) → หลังบ้าน ---- */
+var SYNC={on:true,last:0,msg:"",busy:false,sig:"",sigAt:0,timer:null,again:false};
+try{SYNC.on=localStorage.getItem("boAutoSync")!=="0"}catch(e){}
+var AUTO_PREFIX="นำเข้าจากเว็บ";
+function hid(prefix,name){var k=norm(name),h=5381;for(var i=0;i<k.length;i++)h=((h<<5)+h+k.charCodeAt(i))>>>0;return prefix+h.toString(36)}
+function webSig(shop){
+  return JSON.stringify([(shop.artists||[]).map(function(a){return[a&&a.name,a&&a.url]}),
+    (shop.items||[]).map(function(i){return[i.key,i.code,i.name,i.status,i.owner,i.bidder]})])}
+function isAuto(x){return !!x.webName}
+function plainPerson(x){return x.role==="ศิลปิน"&&+x.share===100&&!x.contact}
+function plainCust(x){return !x.link&&!x.contact&&String(x.note||"").indexOf(AUTO_PREFIX)===0}
+function syncPeople(shop,patch,st){
+  var web=webArtists(shop),webKeys={},byName={},used={};
+  web.forEach(function(w){webKeys[norm(w.name)]=w});
+  Object.keys(S.people).forEach(function(id){byName[norm(S.people[id].name)]=id});
+  var jobsBy={};Object.keys(S.jobs).forEach(function(j){var pid=S.jobs[j].personId;if(pid)jobsBy[pid]=1});
+  var orphans=Object.keys(S.people).filter(function(id){var x=S.people[id];return isAuto(x)&&!webKeys[norm(x.webName)]});
+  web.forEach(function(w){
+    var k=norm(w.name),id=byName[k];
+    if(id){var x=S.people[id];
+      if(isAuto(x)&&!x.link&&w.link){var o=Object.assign({},x,{link:w.link,webName:w.name});patch[id]=o;st.upd++}
+      else if(isAuto(x)&&x.webName!==w.name){patch[id]=Object.assign({},x,{webName:w.name});st.upd++}
+      return}
+    var oi=orphans.filter(function(i){return !used[i]&&w.link&&S.people[i].link===w.link})[0];
+    if(oi){used[oi]=1;patch[oi]=Object.assign({},S.people[oi],{name:w.name,webName:w.name});st.upd++;return}
+    var nid=hid("w",w.name),o2=Object.assign({},w);delete o2._info;o2.webName=w.name;patch[nid]=o2;st.add++});
+}
+function custStates(shop){
+  /* คืน {normName:{name, items:{key:{c,n,s}}}}  s = win | lead | lost */
+  var m={};
+  function slot(n){var k=norm(n);if(!k)return null;if(!m[k])m[k]={name:String(n).trim(),items:{}};return m[k]}
+  (shop.items||[]).forEach(function(it){
+    var O=String(it.owner||"").trim(),B=String(it.bidder||"").trim(),k=it.key;if(!k)return;
+    var info={c:String(it.code||""),n:String(it.name||"")};
+    var W=O||(it.status==="sold"&&B?B:"");
+    if(W){var w=slot(W);w.items[k]=Object.assign({s:"win"},info)}
+    if(B&&norm(B)!==norm(W)){var b=slot(B);b.items[k]=Object.assign({s:W?"lost":"lead"},info)}});
+  return m}
+function syncCustomers(shop,patch,st){
+  var cur=custStates(shop),byName={},ix=blIndex();
+  Object.keys(S.customers).forEach(function(id){byName[norm(S.customers[id].name)]=id});
+  function merge(old,fresh){
+    var nb={};
+    Object.keys(old||{}).forEach(function(k){var o=old[k];nb[k]={c:o.c,n:o.n,s:o.s==="win"?"lost":"lost"}});
+    Object.keys(fresh||{}).forEach(function(k){nb[k]=fresh[k]});
+    return nb}
+  var keys={};Object.keys(cur).forEach(function(k){keys[k]=1});
+  Object.keys(byName).forEach(function(k){if(S.customers[byName[k]].webBids)keys[k]=1});
+  Object.keys(keys).forEach(function(k){
+    var id=byName[k],x=id?S.customers[id]:null,c=cur[k];
+    var nb=merge(x&&x.webBids,c&&c.items);
+    if(!Object.keys(nb).length)return;
+    if(x){
+      if(JSON.stringify(x.webBids||{})!==JSON.stringify(nb)||!x.webName){
+        patch[id]=Object.assign({},x,{webBids:nb,webName:x.webName||(c?c.name:x.name)});st.upd++}
+    }else{
+      var nid=hid("w",c.name);
+      patch[nid]={name:c.name,link:"",contact:"",note:"",created:today(),webName:c.name,webBids:nb};st.add++;
+      if(blMatch(c.name,"",ix))st.bl.push(c.name)}})}
+/* สรุปสถานะจาก webBids สำหรับแสดงผล */
+function bidSummary(c){
+  var wb=c.webBids||{},w=[],l=[],d=[];
+  Object.keys(wb).forEach(function(k){var o=wb[k];(o.s==="win"?w:o.s==="lead"?d:l).push(o)});
+  function srt(a){return a.sort(function(x,y){return String(x.c).localeCompare(String(y.c))})}
+  function lab(o){return esc((o.c?o.c+" ":"")+(o.n||""))}
+  var h="";
+  if(w.length)h+='<div><span class="tag p">🏆 Winner</span> '+srt(w).map(function(o,i){return"ตัวที่ "+(i+1)+": "+lab(o)}).join(" · ")+(w.length>1?' <span class="mute">(ชนะ '+w.length+' ตัว)</span>':'')+'</div>';
+  if(d.length)h+='<div><span class="tag w">กำลัง Bid</span> '+srt(d).map(lab).join(" · ")+'</div>';
+  if(l.length)h+='<div><span class="tag c">เคย Bid</span> '+srt(l).map(lab).join(" · ")+'</div>';
+  return h}
+function bidText(c){return bidSummary(c).replace(/<[^>]*>/g," ")}
+function pushPatch(coll,patch){
+  var ids=Object.keys(patch);if(!ids.length)return Promise.resolve();
+  var body={};ids.forEach(function(i){body[i]=patch[i]});
+  return api("PATCH","/"+coll,body).then(function(){
+    ids.forEach(function(i){if(patch[i]===null)delete S[coll][i];else S[coll][i]=patch[i]})})}
+function syncNow(manual){
+  if(!loaded){return ensureLoaded().then(function(){return syncNow(manual)},function(e){SYNC.msg="โหลดหลังบ้านไม่สำเร็จ: "+e.message;paintSync()})}
+  if(SYNC.busy){SYNC.again=true;return Promise.resolve()}
+  var shop=getShop();if(!shop)return Promise.resolve();
+  SYNC.busy=true;var sig=webSig(shop);
+  var pp={},cp={},sp={add:0,upd:0,del:0,bl:[]},sc={add:0,upd:0,del:0,bl:[]};
+  syncPeople(shop,pp,sp);syncCustomers(shop,cp,sc);
+  return Promise.all([pushPatch("people",pp),pushPatch("customers",cp)]).then(function(){
+    SYNC.sig=sig;SYNC.last=Date.now();
+    var n=sp.add+sp.upd+sp.del+sc.add+sc.upd+sc.del,parts=[];
+    if(sp.add||sp.upd||sp.del)parts.push("คนในทีม +"+sp.add+" อัปเดต "+sp.upd);
+    if(sc.add||sc.upd||sc.del)parts.push("ลูกค้า +"+sc.add+" อัปเดต "+sc.upd);
+    SYNC.msg=n?parts.join(" · "):"ข้อมูลตรงกับเว็บแล้ว";
+    if(n&&R){render();toast("ซิงก์จากเว็บ: "+parts.join(" · "))}
+    if(sc.bl.length){SYNC.msg+=" · ⚠ ลูกค้าใหม่ตรง BLACKLIST: "+sc.bl.slice(0,3).join(", ")+(sc.bl.length>3?" ฯลฯ":"");if(R)toast("⚠ ลูกค้าใหม่ตรง BLACKLIST: "+sc.bl.join(", "),true)}
+  }).catch(function(e){SYNC.msg="ซิงก์ไม่สำเร็จ: "+e.message;if(R&&manual)toast(SYNC.msg,true)})
+  .then(function(){SYNC.busy=false;paintSync();if(SYNC.again){SYNC.again=false;SYNC.sigAt=Date.now()}})}
+function typing(){var a=document.activeElement;return !!a&&(a.tagName==="TEXTAREA"||(a.tagName==="INPUT"&&!/^(checkbox|radio|file|button)$/.test(a.type)))}
+function syncTick(){
+  if(!SYNC.on||!loaded||SYNC.busy)return;
+  var shop=getShop();if(!shop)return;
+  var sg=webSig(shop);
+  if(sg===SYNC.sig){SYNC.pend="";return}
+  if(sg!==SYNC.pend){SYNC.pend=sg;SYNC.sigAt=Date.now();return}
+  if(typing()||Date.now()-SYNC.sigAt<2500)return;
+  if(!login)return;
+  syncNow(false)}
+function paintSync(){
+  if(!R)return;var e=$("#syncst");if(!e)return;
+  e.textContent=(SYNC.on?"⇄ ซิงก์เว็บอัตโนมัติ":"⏸ หยุดซิงก์")+(SYNC.last?" · ล่าสุด "+new Date(SYNC.last).toLocaleTimeString():"")+(SYNC.msg?" · "+SYNC.msg:"")}
+function startSync(){
+  if(SYNC.timer)return;
+  ensureLoaded().then(function(){syncNow(false)},function(e){SYNC.msg="โหลดหลังบ้านไม่สำเร็จ: "+e.message;paintSync()});
+  SYNC.timer=setInterval(syncTick,1500)}
 
 /* ================= views ================= */
 var TABS=[["dash","📊 ภาพรวม"],["jobs","🧾 งาน"],["people","👥 คนในทีม"],["cust","🗂 ลูกค้า"],["bl","⛔ Blacklist"],["set","⚙ ตั้งค่า / สำรองข้อมูล"]];
@@ -1381,7 +1499,7 @@ function vDash(v){
   var rev=0,owed=0,mon=0,open=0;
   live.forEach(function(j){if(j.status==="paid"){rev+=toBase(j);if((j.date||"").slice(0,7)===now)mon+=toBase(j)}if(j.status==="done")owed+=toBase(j);if(j.status==="queue"||j.status==="working")open++});
   var ix=blIndex(),badC=arr("customers").filter(function(c){return blMatch(c.name,c.link,ix)}).length;
-  var h=statCards([["งานทั้งหมด (ไม่รวมยกเลิก)",live.length],["งานที่ยังไม่เสร็จ",open],["รายได้ที่รับแล้ว (ทั้งหมด)",money(rev)],["รายได้เดือนนี้",money(mon)],["ค้างรับเงิน",money(owed)],["ลูกค้า",arr("customers").length],["Blacklist",arr("blacklist").length,arr("blacklist").length>0],["ลูกค้าที่ตรง Blacklist",badC,badC>0]]);
+  var h=statCards([["งานทั้งหมด (ไม่รวมยกเลิก)",live.length],["รายได้ที่รับแล้ว (ทั้งหมด)",money(rev)],["รายได้เดือนนี้",money(mon)],["ค้างรับเงิน",money(owed)],["ลูกค้า",arr("customers").length],["Blacklist",arr("blacklist").length,arr("blacklist").length>0],["ลูกค้าที่ตรง Blacklist",badC,badC>0]]);
   // monthly chart
   var m=[];for(var i=1;i<=12;i++)m.push(0);
   live.forEach(function(j){if(j.status==="paid"&&(j.date||"").slice(0,4)==String(yr))m[+j.date.slice(5,7)-1]+=toBase(j)});
@@ -1428,22 +1546,22 @@ function vPeople(v){
   var ps=personStats(arr("jobs"));
   var rows=arr("people").sort(function(a,b){return a.name.localeCompare(b.name)}).map(function(p){var s=ps[p.id]||{n:0,rev:0,open:0},sh=p.share!=null&&p.share!==""?+p.share:100;
     return'<tr data-id="'+esc(p.id)+'"><td><b>'+esc(p.name)+'</b>'+(p.link?'<div class="mute">'+esc(p.link)+'</div>':"")+'</td><td>'+esc(p.role)+'</td><td class="n">'+s.n+'</td><td class="n">'+s.open+'</td><td class="n">'+money(s.rev)+'</td><td class="n">'+sh+'%</td><td>'+esc(p.contact)+'</td></tr>'}).join("");
-  v.innerHTML='<div class="card"><div class="tools"><h2 style="margin:0">คนในทีม</h2><span class="sp"></span><button class="btn pri" id="add">＋ เพิ่มคน</button></div><div class="tw"><table><thead><tr><th>ชื่อ</th><th>หน้าที่</th><th class="n">งาน</th><th class="n">ยังไม่เสร็จ</th><th class="n">ยอดรวมงาน</th><th class="n">ส่วนแบ่ง</th><th>ติดต่อ / บัญชี</th></tr></thead><tbody>'+(rows||'<tr><td colspan="7" class="empty">ยังไม่มีคนในทีม — กด "เพิ่มคน"</td></tr>')+'</tbody></table></div></div>';
-  $("#add").onclick=function(){personForm()};
+  v.innerHTML='<div class="card"><div class="tools"><h2 style="margin:0">คนในทีม</h2><span class="sp"></span><button class="btn" id="web" type="button" title="ดึงรายชื่อ Artist Member จากข้อมูลเว็บ">⬇ ดึง Artist จากเว็บ</button><button class="btn pri" id="add">＋ เพิ่มคน</button></div><div class="tw"><table><thead><tr><th>ชื่อ</th><th>หน้าที่</th><th class="n">งาน</th><th class="n">ยังไม่เสร็จ</th><th class="n">ยอดรวมงาน</th><th class="n">ส่วนแบ่ง</th><th>ติดต่อ / บัญชี</th></tr></thead><tbody>'+(rows||'<tr><td colspan="7" class="empty">ยังไม่มีคนในทีม — กด "เพิ่มคน"</td></tr>')+'</tbody></table></div></div>';
+  $("#add").onclick=function(){personForm()};$("#web").onclick=function(){syncNow(true).then(function(){render();toast(SYNC.msg)})};
   v.querySelector("tbody").onclick=function(e){var r=e.target.closest("tr[data-id]");if(r)personForm(r.dataset.id)}}
 
 function vCust(v){
-  v.innerHTML='<div class="card"><div class="tools"><input type="search" id="q" placeholder="ค้นหาลูกค้า (ชื่อ / ลิงก์ / ติดต่อ / หมายเหตุ)" value="'+esc(UI.cq)+'"><span class="sp"></span><button class="btn pri" id="add">＋ เพิ่มลูกค้า</button></div><div class="tw"><table><thead><tr><th>ชื่อ</th><th>ลิงก์</th><th>ติดต่อ</th><th class="n">งาน</th><th class="n">ยอดจ่ายแล้ว</th><th>หมายเหตุ</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div class="mute" id="sum"></div></div>';
+  v.innerHTML='<div class="card"><div class="tools"><input type="search" id="q" placeholder="ค้นหาลูกค้า (ชื่อ / ลิงก์ / ติดต่อ / หมายเหตุ)" value="'+esc(UI.cq)+'"><span class="sp"></span><button class="btn" id="web" type="button" title="ดึงชื่อเจ้าของ / ผู้ bid จากข้อมูลเว็บ">⬇ ดึงลูกค้าจากเว็บ</button><button class="btn pri" id="add">＋ เพิ่มลูกค้า</button></div><div class="tw"><table><thead><tr><th>ชื่อ</th><th>ลิงก์</th><th>ติดต่อ</th><th>สถานะจากเว็บ</th><th class="n">งาน</th><th class="n">ยอดจ่ายแล้ว</th><th>หมายเหตุ</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div class="mute" id="sum"></div></div>';
   var ix=blIndex(),jobs=arr("jobs");
   function fill(){
-    var q=UI.cq.toLowerCase(),list=arr("customers").filter(function(c){return!q||[c.name,c.link,c.contact,c.note].join(" ").toLowerCase().indexOf(q)>=0}).sort(function(a,b){return a.name.localeCompare(b.name)});
+    var q=UI.cq.toLowerCase(),list=arr("customers").filter(function(c){return!q||[c.name,c.link,c.contact,c.note,bidText(c)].join(" ").toLowerCase().indexOf(q)>=0}).sort(function(a,b){return a.name.localeCompare(b.name)});
     $("#tb").innerHTML=list.map(function(c){
       var mine=jobs.filter(function(j){return j.status!=="cancel"&&(j.customerId===c.id||norm(j.customer)===norm(c.name))}),sum=0;mine.forEach(function(j){if(j.status==="paid")sum+=toBase(j)});
       var bad=blMatch(c.name,c.link,ix);
-      return'<tr data-id="'+esc(c.id)+'"'+(bad?' class="bad"':"")+'><td><b>'+esc(c.name)+'</b>'+(bad?' <span class="tag bl">BLACKLIST</span>':"")+'</td><td>'+esc(c.link)+'</td><td>'+esc(c.contact)+'</td><td class="n">'+mine.length+'</td><td class="n">'+money(sum)+'</td><td>'+esc(c.note)+'</td><td>'+(bad?"":'<button class="btn sm dng" data-bl="'+esc(c.id)+'">→ Blacklist</button>')+'</td></tr>'}).join("")||'<tr><td colspan="7" class="empty">ไม่พบลูกค้า</td></tr>';
+      return'<tr data-id="'+esc(c.id)+'"'+(bad?' class="bad"':"")+'><td><b>'+esc(c.name)+'</b>'+(bad?' <span class="tag bl">BLACKLIST</span>':"")+'</td><td>'+esc(c.link)+'</td><td>'+esc(c.contact)+'</td><td>'+bidSummary(c)+'</td><td class="n">'+mine.length+'</td><td class="n">'+money(sum)+'</td><td>'+esc(c.note)+'</td><td>'+(bad?"":'<button class="btn sm dng" data-bl="'+esc(c.id)+'">→ Blacklist</button>')+'</td></tr>'}).join("")||'<tr><td colspan="8" class="empty">ไม่พบลูกค้า</td></tr>';
     $("#sum").textContent=list.length+" ราย"}
   $("#q").oninput=function(e){UI.cq=e.target.value;fill()};
-  $("#add").onclick=function(){custForm()};
+  $("#add").onclick=function(){custForm()};$("#web").onclick=function(){syncNow(true).then(function(){render();toast(SYNC.msg)})};
   $("#tb").onclick=function(e){
     var b=e.target.closest("[data-bl]");
     if(b){var c=S.customers[b.dataset.bl];blForm(null,{name:c.name,link:c.link||""});return}
@@ -1494,13 +1612,19 @@ var CSS="\n:host{display:block;--bg:#f7f5fe;--card:#fff;--stage:#f3f0fc;--line:#
 function mount(){
   HOST=document.createElement("div");
   var sh=HOST.attachShadow({mode:"open"});R=sh;
-  sh.innerHTML='<style>'+CSS+'</style><div class="bo"><div class="obar"><div class="tabs" role="tablist" id="tabs"></div><span class="sp"></span><button class="btn sm" id="reload" type="button">↻ โหลดใหม่</button></div><main id="view"><div class="empty">กำลังโหลด…</div></main><div id="toast" hidden></div></div>';
+  sh.innerHTML='<style>'+CSS+'</style><div class="bo"><div class="obar"><div class="tabs" role="tablist" id="tabs"></div><span class="sp"></span><label style="font-size:12px;display:flex;gap:4px;align-items:center;cursor:pointer" title="เปิด: เมื่อข้อมูลเว็บเปลี่ยน (Artist / เจ้าของ / ผู้ bid) หลังบ้านอัปเดตตามเอง"><input type="checkbox" id="syncon" style="width:auto"> ซิงก์จากเว็บอัตโนมัติ</label><button class="btn sm" id="reload" type="button">↻ โหลดใหม่</button></div><div class="mute" id="syncst" style="font-size:12px;padding:4px 14px 0"></div><main id="view"><div class="empty">กำลังโหลด…</div></main><div id="toast" hidden></div></div>';
+  $("#syncon").checked=SYNC.on;$("#syncon").onchange=function(){SYNC.on=this.checked;try{localStorage.setItem("boAutoSync",SYNC.on?"1":"0")}catch(e){}paintSync();if(SYNC.on)syncNow(false)};paintSync();
   $("#reload").onclick=function(){load().then(function(){render();toast("โหลดข้อมูลใหม่แล้ว")}).catch(function(e){toast(e.message,true)})}}
+var loadP=null;
+function ensureLoaded(){
+  if(loaded)return Promise.resolve();if(loadP)return loadP;
+  loadP=load().then(function(){loaded=true;loadP=null},function(e){loadP=null;throw e});return loadP}
 function first(){
-  if(loaded||loading)return;loading=true;
-  load().then(function(){loaded=true;loading=false;render()},function(e){loading=false;$("#view").innerHTML='<div class="card"><div class="warnbox">โหลดข้อมูลหลังบ้านไม่สำเร็จ: '+esc(e.message)+'</div><button class="btn pri" id="retry" type="button">ลองใหม่</button></div>';$("#retry").onclick=function(){$("#view").innerHTML='<div class="empty">กำลังโหลด…</div>';first()}})}
-return{show:function(app){if(!HOST)mount();app.appendChild(HOST);first()}}
-})();
+  if(loaded){render();paintSync();return}
+  if(loading)return;loading=true;
+  ensureLoaded().then(function(){loading=false;render();paintSync()},function(e){loading=false;$("#view").innerHTML='<div class="card"><div class="warnbox">โหลดข้อมูลหลังบ้านไม่สำเร็จ: '+esc(e.message)+'</div><button class="btn pri" id="retry" type="button">ลองใหม่</button></div>';$("#retry").onclick=function(){$("#view").innerHTML='<div class="empty">กำลังโหลด…</div>';first()}})}
+return{show:function(app){if(!HOST)mount();app.appendChild(HOST);first()},start:startSync}
+})(function(){return S});
 
 /* ---------- live update (Firebase) ---------- */
 var DB="https://vellichor-4c1d3-default-rtdb.asia-southeast1.firebasedatabase.app",APIKEY="AIzaSyAQsxGwDLF1zTsh-ofzijN20uc8E4RJZV8";
@@ -1548,7 +1672,7 @@ var started=false;
 function startApp(){
  if(started)return;started=true;
  document.body.classList.remove("locked");
- S=loadInitial();
+ S=loadInitial();setTimeout(function(){BO.start()},0);
  stat(fromDraft?"โหลดร่างที่บันทึกไว้":(window.SHOP?"โหลดจาก data.js แล้ว · "+S.items.length+" ชุด":"ไม่พบ data.js ข้างไฟล์นี้ — เริ่มจากว่าง หรือกด “นำเข้า data.js”"),!window.SHOP&&!fromDraft);
  render()}
 $("#gf").onsubmit=function(e){
