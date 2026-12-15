@@ -303,7 +303,7 @@ window.SHOP = {
       "rewards": "Included with every bid (SB+)\n\n• PNG / PSD / CLIP files\n\n• Uncensored and normal versions\n\nBid $500+\n\n• Commercial use allowed\n\n• Full render: Idle pose (Nude, Underwear & Clothed)\n\n• Can change skin color, costume color, or parts of the design color\n\n• Chibi Avatar\n\nBid $1500+\n\n• Everything above\n\n• Full character sheet: Front & Back view (Full render, A-pose — Nude & Clothed)\n\n• Request 1 additional outfit design (drawn on the SB pose)\n\n• Request 4 Facial expression",
       "image": "images/ad-021.webp",
       "thumb": "images/ad-021-thumb.webp",
-      "gallery": "https://x.com/Maridix3",
+      "gallery": "https://x.com/Maridix3, https://www.deviantart.com/blackgeneride",
       "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-No.21---MECHA-CATGIRLS-[OPEN]-1421544181",
       "end": "",
       "key": "imxnjukcn",
@@ -313,7 +313,32 @@ window.SHOP = {
       "featured": false,
       "card": "images/ad-021-card.webp",
       "mini": "images/ad-021-mini.webp",
-      "cutout": "images/ad-021-cut.webp"
+      "cutout": "images/ad-021-cut.webp",
+      "bidderImg": "",
+      "bidTop": ""
+    },
+    {
+      "status": "open",
+      "artist": "",
+      "owner": "",
+      "bid": "",
+      "bidder": "",
+      "sb": "100 USD",
+      "ab": "600 USD",
+      "mi": "5 USD",
+      "rewards": "",
+      "image": "images/ad-022.webp",
+      "thumb": "",
+      "gallery": "",
+      "art": "",
+      "end": "",
+      "key": "imxolua3l",
+      "code": "AD-022",
+      "name": "Adoptable 022",
+      "order": 10,
+      "featured": false,
+      "card": "images/ad-022-card.webp",
+      "mini": "images/ad-022-mini.webp"
     }
   ]
 };
