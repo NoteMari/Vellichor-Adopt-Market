@@ -338,7 +338,10 @@ window.SHOP = {
       "order": 10,
       "featured": false,
       "card": "images/ad-022-card.webp",
-      "mini": "images/ad-022-mini.webp"
+      "mini": "images/ad-022-mini.webp",
+      "bidderImg": "",
+      "bidTop": "",
+      "cutout": ""
     }
   ]
 };
