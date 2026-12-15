@@ -1235,14 +1235,14 @@ function api(method,path,body){
     return r.json()})}
 
 /* ================= state ================= */
-var S={people:{},jobs:{},customers:{},blacklist:{},settings:{base:"THB",rate:35}};
+var S={people:{},jobs:{},customers:{},blacklist:{},members:{},settings:{base:"THB",rate:35}};
 var UI={tab:"dash",year:new Date().getFullYear(),jq:"",jst:"",jp:"",jm:"",cq:"",bq:""};
 var STAT={queue:["คิว","q"],working:["กำลังทำ","w"],done:["ส่งงานแล้ว (ค้างรับเงิน)","d"],paid:["จ่ายแล้ว","p"],cancel:["ยกเลิก","c"]};
 
 function load(){
   return api("GET","").then(function(d){
     d=d||{};
-    S.people=d.people||{};S.jobs=d.jobs||{};S.customers=d.customers||{};S.blacklist=d.blacklist||{};
+    S.people=d.people||{};S.jobs=d.jobs||{};S.customers=d.customers||{};S.blacklist=d.blacklist||{};S.members=d.members||{};
     S.settings=Object.assign({base:"THB",rate:35},d.settings||{})})}
 function put(coll,id,obj){return api("PUT","/"+coll+"/"+encodeURIComponent(id),obj).then(function(){S[coll][id]=obj;render();toast("บันทึกแล้ว")}).catch(function(e){toast("บันทึกไม่สำเร็จ: "+e.message,true);throw e})}
 function del(coll,id){return api("DELETE","/"+coll+"/"+encodeURIComponent(id)).then(function(){delete S[coll][id];render();toast("ลบแล้ว")}).catch(function(e){toast("ลบไม่สำเร็จ: "+e.message,true)})}
@@ -1264,8 +1264,9 @@ function blMatch(name,link,ix){
 
 /* ================= money ================= */
 function toBase(j){
-  var v=+j.price||0,b=S.settings.base,r=+S.settings.rate||35;
-  if((j.cur||"THB")===b)return v;
+  var v=+j.price||0,b=S.settings.base,r=+S.settings.rate||35,c=j.cur||"THB";
+  if(S.settings.fee&&v>0){v=Math.max(0,v-(v*0.044+0.30*(c==="USD"?1:r)))}  /* หัก PayPal 4.40% + 0.30 USD */
+  if(c===b)return v;
   return b==="THB"?v*r:v/r}
 function money(v){
   var b=S.settings.base;
@@ -1436,12 +1437,68 @@ function bidSummary(c){
   if(l.length)h+='<div><span class="tag c">เคย Bid</span> '+srt(l).map(lab).join(" · ")+'</div>';
   return h}
 function bidText(c){return bidSummary(c).replace(/<[^>]*>/g," ")}
+/* ---- สมาชิก Artist (นับถอยหลัง 30 วัน) ---- */
+var MEM_MS=30*24*60*60*1000;
+function syncMembers(shop,patch,st){
+  var have={};Object.keys(S.members).forEach(function(id){have[norm(S.members[id].name)]=1});
+  webArtists(shop).forEach(function(w){
+    if(have[norm(w.name)])return;
+    patch[hid("m",w.name)]={name:w.name,joined:today(),active:false,exp:0,webName:w.name};st.add++})}
+function fmtCd(ms){
+  if(ms<0)ms=0;var t=Math.floor(ms/1000),d=Math.floor(t/86400),h=Math.floor(t%86400/3600),m=Math.floor(t%3600/60),sc=t%60;
+  function z(n){return String(n).padStart(2,"0")}return z(d)+":"+z(h)+":"+z(m)+":"+z(sc)}
+function memForm(id){
+  var m=id?S.members[id]:{name:"",joined:today(),active:false,exp:0};
+  var shown={name:m.name,joined:m.joined,active:m.active?"1":"0"};
+  form(id?"แก้ไขสมาชิก Artist":"เพิ่มสมาชิก Artist",[
+    {k:"name",label:"ชื่อ Artist",req:1},
+    {k:"joined",label:"วันที่เข้าร่วม",type:"date"},
+    {k:"active",label:"สถานะ",type:"select",opts:[["1","Active (เริ่มนับถอยหลัง 30 วันจากตอนนี้)"],["0","Offline"]]}],shown,
+    function(v){
+      if(!v.name){toast("กรุณาใส่ชื่อ",true);return Promise.reject()}
+      var on=v.active==="1",o=Object.assign({},m,{name:v.name,joined:v.joined||m.joined||today(),active:on});
+      if(on&&(!m.active||!m.exp))o.exp=Date.now()+MEM_MS;
+      if(!on)o.exp=0;
+      return put("members",id||uid(),o)},
+    id?function(){return del("members",id)}:null)}
+function memAct(id,what){
+  var m=S.members[id];if(!m)return;var o=Object.assign({},m);
+  if(what==="paid"){if(!confirm("ยืนยัน: "+m.name+" จ่ายแล้ว\n\nจะตั้งเป็น Offline"))return;o.active=false;o.exp=0;o.lastPaid=today()}
+  else if(what==="renew"){if(!confirm("ยืนยัน: "+m.name+" จ่ายและสมัครต่อ\n\nจะเป็น Active และเริ่มนับถอยหลัง 30 วันใหม่จากตอนนี้"))return;o.active=true;o.exp=Date.now()+MEM_MS;o.lastPaid=today()}
+  else if(what==="on"){o.active=true;o.exp=Date.now()+MEM_MS}
+  put("members",id,o)}
+function vMem(v){
+  v.innerHTML='<div class="card"><div class="tools"><h2 style="margin:0">สมาชิก Artist</h2><span class="sp"></span><button class="btn" id="web" type="button" title="ซิงก์รายชื่อ Artist จากเว็บทันที (ปกติซิงก์เองอัตโนมัติ)">⇄ ซิงก์ตอนนี้</button><button class="btn pri" id="add">＋ เพิ่มสมาชิก</button></div><div class="tw"><table><thead><tr><th>ชื่อ</th><th>เข้าร่วมเมื่อ</th><th>สถานะ</th><th>เวลาที่เหลือ (วัน:ชม.:นาที:วินาที)</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div class="mute" id="sum"></div></div>';
+  var now=Date.now(),list=arr("members");
+  list.forEach(function(m){m._late=!!m.active&&+m.exp>0&&+m.exp<=now});
+  list.sort(function(a,b){
+    var ra=a._late?0:a.active?1:2,rb=b._late?0:b.active?1:2;
+    if(ra!==rb)return ra-rb;if(ra===1)return a.exp-b.exp;return String(a.name).localeCompare(b.name)});
+  $("#tb").innerHTML=list.map(function(m){
+    var late=m._late,st=late?"หมดเวลา":m.active?"Active":"Offline";
+    var cd=m.active?'<span class="cd" data-exp="'+(+m.exp||0)+'" data-x="'+(late?1:0)+'">'+fmtCd((+m.exp||0)-now)+'</span>':'<span class="mute">—</span>';
+    var act=late?'<button class="btn sm" data-a="paid" data-id="'+esc(m.id)+'">จ่ายแล้ว</button><button class="btn sm pri" data-a="renew" data-id="'+esc(m.id)+'">จ่ายและสมัครต่อ</button>':(!m.active?'<button class="btn sm" data-a="on" data-id="'+esc(m.id)+'">เปิด Active</button>':'');
+    return'<tr data-id="'+esc(m.id)+'"'+(late?' class="exp"':'')+'><td><span class="dot'+(late?' late':m.active?' on':'')+'"></span><b>'+esc(m.name)+'</b></td><td>'+esc(m.joined||"")+'</td><td>'+st+'</td><td>'+cd+(late?' <span class="mute">หมดเวลาแล้ว</span>':'')+'</td><td><div class="racts">'+act+'</div></td></tr>'}).join("")||'<tr><td colspan="5" class="empty">ยังไม่มีสมาชิก — รอซิงก์จากเว็บ หรือกด "เพิ่มสมาชิก"</td></tr>';
+  var act=list.filter(function(m){return m.active&&!m._late}).length,late=list.filter(function(m){return m._late}).length;
+  $("#sum").textContent=list.length+" คน · Active "+act+" · หมดเวลา "+late+" · Offline "+(list.length-act-late);
+  $("#add").onclick=function(){memForm()};
+  $("#web").onclick=function(){syncNow(true).then(function(){render();toast(SYNC.msg)})};
+  $("#tb").onclick=function(e){
+    var b=e.target.closest("[data-a]");if(b){memAct(b.dataset.id,b.dataset.a);return}
+    var r=e.target.closest("tr[data-id]");if(r)memForm(r.dataset.id)}}
+function memTick(){
+  if(!R||!HOST||!HOST.isConnected||UI.tab!=="mem")return;
+  var now=Date.now(),re=false;
+  [].forEach.call(R.querySelectorAll(".cd[data-exp]"),function(c){
+    var left=(+c.dataset.exp)-now;c.textContent=fmtCd(left);
+    if(left<=0&&c.dataset.x!=="1")re=true});
+  if(re)render()}
 /* ---- งาน = ชุด adopt ในเว็บ (1 ชุด = 1 งาน) ---- */
 var JSTAT={open:"queue",auction:"working",closed:"working",sold:"done"};
 function parsePrice(b){
   var t=String(b||""),m=t.match(/\d[\d,]*(?:\.\d+)?/);
   var v=m?parseFloat(m[0].replace(/,/g,"")):0;
-  var cur=/฿|THB|บาท/i.test(t)?"THB":"USD";
+  var cur="USD"; /* งานจากประมูลเป็น USD ทั้งหมด */
   return{v:v||0,cur:cur}}
 function jobDate(it){
   var d=it.end?new Date(it.end):null;
@@ -1484,11 +1541,12 @@ function syncNow(manual){
   SYNC.busy=true;var sig=webSig(shop);
   var pp={},cp={},sp={add:0,upd:0,del:0,bl:[]},sc={add:0,upd:0,del:0,bl:[]};
   syncPeople(shop,pp,sp);syncCustomers(shop,cp,sc);
-  var sj={add:0,upd:0};
+  var sj={add:0,upd:0},smm={add:0},mp={};syncMembers(shop,mp,smm);
   return Promise.all([pushPatch("people",pp),pushPatch("customers",cp)]).then(function(){
-    var jp={};syncJobs(shop,jp,sj);return pushPatch("jobs",jp)}).then(function(){
+    var jp={};syncJobs(shop,jp,sj);return Promise.all([pushPatch("jobs",jp),pushPatch("members",mp)])}).then(function(){
     SYNC.sig=sig;SYNC.last=Date.now();
-    var n=sp.add+sp.upd+sp.del+sc.add+sc.upd+sc.del+sj.add+sj.upd,parts=[];
+    var n=sp.add+sp.upd+sp.del+sc.add+sc.upd+sc.del+sj.add+sj.upd+smm.add,parts=[];
+    if(smm.add)parts.push("สมาชิก +"+smm.add);
     if(sj.add||sj.upd)parts.push("งาน +"+sj.add+" อัปเดต "+sj.upd);
     if(sp.add||sp.upd||sp.del)parts.push("คนในทีม +"+sp.add+" อัปเดต "+sp.upd);
     if(sc.add||sc.upd||sc.del)parts.push("ลูกค้า +"+sc.add+" อัปเดต "+sc.upd);
@@ -1516,12 +1574,12 @@ function startSync(){
   SYNC.timer=setInterval(syncTick,1500)}
 
 /* ================= views ================= */
-var TABS=[["dash","📊 ภาพรวม"],["jobs","🧾 งาน"],["people","👥 คนในทีม"],["cust","🗂 ลูกค้า"],["bl","⛔ Blacklist"],["set","⚙ ตั้งค่า / สำรองข้อมูล"]];
+var TABS=[["dash","📊 ภาพรวม"],["jobs","🧾 งาน"],["people","👥 คนในทีม"],["cust","🗂 ลูกค้า"],["mem","🎟 สมาชิก Artist"],["bl","⛔ Blacklist"],["set","⚙ ตั้งค่า / สำรองข้อมูล"]];
 function render(){
   var tb=$("#tabs");tb.innerHTML="";
   TABS.forEach(function(t){var b=document.createElement("button");b.className="btn sm";b.textContent=t[1];b.setAttribute("role","tab");b.setAttribute("aria-selected",UI.tab===t[0]);b.onclick=function(){UI.tab=t[0];render()};tb.appendChild(b)});
   var v=$("#view");v.innerHTML="";
-  ({dash:vDash,jobs:vJobs,people:vPeople,cust:vCust,bl:vBl,set:vSet})[UI.tab](v)}
+  ({dash:vDash,jobs:vJobs,people:vPeople,cust:vCust,mem:vMem,bl:vBl,set:vSet})[UI.tab](v)}
 
 function statCards(list){return'<div class="stats">'+list.map(function(s){return'<div class="st'+(s[2]?" red":"")+'"><small>'+esc(s[0])+'</small><b>'+esc(s[1])+'</b></div>'}).join("")+'</div>'}
 
@@ -1542,7 +1600,7 @@ function vDash(v){
   var rev=0,owed=0,mon=0,open=0;
   live.forEach(function(j){if(j.status==="paid"){rev+=toBase(j);if((j.date||"").slice(0,7)===now)mon+=toBase(j)}if(j.status==="done")owed+=toBase(j);if(j.status==="queue"||j.status==="working")open++});
   var ix=blIndex(),badC=arr("customers").filter(function(c){return blMatch(c.name,c.link,ix)}).length;
-  var h=statCards([["งานทั้งหมด (ไม่รวมยกเลิก)",live.length],["รายได้ที่รับแล้ว (ทั้งหมด)",money(rev)],["รายได้เดือนนี้",money(mon)],["ค้างรับเงิน",money(owed)],["ลูกค้า",arr("customers").length],["Blacklist",arr("blacklist").length,arr("blacklist").length>0],["ลูกค้าที่ตรง Blacklist",badC,badC>0]]);
+  var h=statCards([["งานทั้งหมด (ไม่รวมยกเลิก)",live.length],["รายได้ที่รับแล้ว (ทั้งหมด)"+(S.settings.fee?" · หัก PayPal":""),money(rev)],["รายได้เดือนนี้"+(S.settings.fee?" · หัก PayPal":""),money(mon)],["ค้างรับเงิน"+(S.settings.fee?" · หัก PayPal":""),money(owed)],["ลูกค้า",arr("customers").length],["Blacklist",arr("blacklist").length,arr("blacklist").length>0],["ลูกค้าที่ตรง Blacklist",badC,badC>0]]);
   // monthly chart
   var m=[];for(var i=1;i<=12;i++)m.push(0);
   live.forEach(function(j){if(j.status==="paid"&&(j.date||"").slice(0,4)==String(yr))m[+j.date.slice(5,7)-1]+=toBase(j)});
@@ -1629,11 +1687,13 @@ function dl(name,text,type){var a=document.createElement("a");a.href=URL.createO
 function csvCell(x){x=String(x==null?"":x);return/[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x}
 
 function vSet(v){
-  v.innerHTML='<div class="card"><h2>สกุลเงินและอัตราแลกเปลี่ยน</h2><div class="tools"><label>แสดงยอดรวมเป็น <select id="base"><option value="THB">THB ฿</option><option value="USD">USD $</option></select></label><label>1 USD = <input type="number" id="rate" step="any" min="0" style="width:100px"> THB</label><button class="btn pri" id="sv">บันทึก</button></div><div class="mute">ใช้แปลงงานที่ตั้งราคาคนละสกุลเงินให้เป็นสกุลเดียวกันในหน้าภาพรวม</div></div>'
+  v.innerHTML='<div class="card"><h2>สกุลเงินและอัตราแลกเปลี่ยน</h2><div class="tools"><label>แสดงยอดรวมเป็น <select id="base"><option value="THB">THB ฿</option><option value="USD">USD $</option></select></label><label>1 USD = <input type="number" id="rate" step="any" min="0" style="width:100px"> THB</label><button class="btn pri" id="sv">บันทึก</button></div><div class="mute">ใช้แปลงงานที่ตั้งราคาคนละสกุลเงินให้เป็นสกุลเดียวกันในหน้าภาพรวม</div>'
+   +'<div class="tools" style="margin-top:12px"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="fee" style="width:auto"> หักค่าธรรมเนียม PayPal (4.40% + 0.30 USD ต่อรายการ) ในยอดรายได้ที่แสดง</label></div><div class="mute">เปิดแล้วยอดรายได้ ค้างรับ ยอดรวม และกราฟจะเป็นยอดสุทธิหลังหักค่าธรรมเนียม เช่น 120 USD แสดงเป็น 114.42 USD · ราคาในรายการงานยังเป็นราคาเต็ม</div></div>'
    +'<div class="card"><h2>สำรองข้อมูล</h2><div class="tools"><button class="btn" id="ej">⬇ ดาวน์โหลดทั้งหมด (JSON)</button><button class="btn" id="ec">⬇ งานทั้งหมด (CSV / Excel)</button><button class="btn" id="ecu">⬇ ลูกค้า (CSV)</button><button class="btn" id="ij">⬆ นำเข้า JSON</button><input type="file" id="fi" accept=".json,application/json" hidden></div><div class="mute">แนะนำให้ดาวน์โหลดสำรองเป็นระยะ การนำเข้าจะแทนที่ข้อมูลในหมวดที่มีอยู่ในไฟล์</div></div>';
-  $("#base").value=S.settings.base;$("#rate").value=S.settings.rate;
-  $("#sv").onclick=function(){var s={base:$("#base").value,rate:parseFloat($("#rate").value)||35};api("PUT","/settings",s).then(function(){S.settings=s;toast("บันทึกแล้ว")}).catch(function(e){toast(e.message,true)})};
-  $("#ej").onclick=function(){dl("backoffice-"+today()+".json",JSON.stringify({people:S.people,jobs:S.jobs,customers:S.customers,blacklist:S.blacklist,settings:S.settings},null,1),"application/json")};
+  $("#base").value=S.settings.base;$("#rate").value=S.settings.rate;$("#fee").checked=!!S.settings.fee;
+  $("#fee").onchange=function(){var s2=Object.assign({},S.settings,{fee:this.checked}),cb=this;api("PUT","/settings",s2).then(function(){S.settings=s2;toast(s2.fee?"เปิดหักค่าธรรมเนียม PayPal แล้ว":"ปิดหักค่าธรรมเนียม PayPal แล้ว")}).catch(function(e){cb.checked=!cb.checked;toast(e.message,true)})};
+  $("#sv").onclick=function(){var s={base:$("#base").value,rate:parseFloat($("#rate").value)||35,fee:!!S.settings.fee};api("PUT","/settings",s).then(function(){S.settings=s;toast("บันทึกแล้ว")}).catch(function(e){toast(e.message,true)})};
+  $("#ej").onclick=function(){dl("backoffice-"+today()+".json",JSON.stringify({people:S.people,jobs:S.jobs,customers:S.customers,blacklist:S.blacklist,members:S.members,settings:S.settings},null,1),"application/json")};
   $("#ec").onclick=function(){
     var head=["date","title","person","customer","price","currency","status","note"];
     var rows=arr("jobs").sort(function(a,b){return(a.date||"").localeCompare(b.date||"")}).map(function(j){return[j.date,j.title,personName(j.personId),j.customer,j.price,j.cur,(STAT[j.status]||[j.status])[0],j.note].map(csvCell).join(",")});
@@ -1643,7 +1703,7 @@ function vSet(v){
     dl("customers-"+today()+".csv","\ufeffname,link,contact,note\n"+rows.join("\n"),"text/csv")};
   $("#ij").onclick=function(){$("#fi").click()};
   $("#fi").onchange=function(e){var f=e.target.files[0];if(!f)return;
-    f.text().then(function(t){var d=JSON.parse(t),ks=["people","jobs","customers","blacklist","settings"].filter(function(k){return d[k]&&typeof d[k]==="object"});
+    f.text().then(function(t){var d=JSON.parse(t),ks=["people","jobs","customers","blacklist","members","settings"].filter(function(k){return d[k]&&typeof d[k]==="object"});
       if(!ks.length)throw new Error("ไฟล์ไม่ถูกต้อง");
       if(!confirm("นำเข้าและแทนที่หมวด: "+ks.join(", ")+" ?"))return;
       var o={};ks.forEach(function(k){o[k]=d[k]});
@@ -1651,8 +1711,9 @@ function vSet(v){
     e.target.value=""}}
 
 
-var CSS="\n:host{display:block;--bg:#f7f5fe;--card:#fff;--stage:#f3f0fc;--line:#e6e0f6;--ink:#2a2350;--mute:#7d77a0;--accent:#6a4bc9;--ok:#1f9d57;--warn:#b86e0a;--pink:#d6457c;--danger:#c0392b;--sh:0 6px 20px rgba(79,58,160,.10);--grad:linear-gradient(135deg,#7a5ae0,#4f35ad);color-scheme:light}\n*{box-sizing:border-box}\n.bo{background:var(--bg);color:var(--ink);font:400 15px/1.55 Nunito,\"Noto Sans Thai\",system-ui,sans-serif;border-radius:20px;padding:0 0 10px;min-height:60vh}\nbutton,input,select,textarea{font:inherit;color:inherit}\n[hidden]{display:none!important}\n.sp{flex:1}\n.btn{border:1.5px solid color-mix(in srgb,var(--accent) 35%,transparent);background:var(--card);color:var(--accent);font-weight:700;padding:8px 18px;border-radius:999px;cursor:pointer;white-space:nowrap}\n.btn:hover{background:var(--stage)}\n.btn.pri{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 6px 14px rgba(90,63,181,.3)}\n.btn.sm{padding:4px 12px;font-size:13px}\n.btn.dng{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%,transparent)}\n.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}\ninput,select,textarea{border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff;width:100%}\ntextarea{min-height:76px;resize:vertical}\n/* login */\n#login{min-height:100vh;display:grid;place-items:center;padding:20px}\n.lbox{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh);padding:28px;width:min(380px,100%);display:grid;gap:12px}\n.lbox h1{margin:0;font-size:22px;background:linear-gradient(135deg,#6a4bc9,#3f7ee8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}\n.lbox p{margin:0;color:var(--mute);font-size:13px}\n.err{color:var(--danger);font-weight:700;font-size:14px;min-height:20px}\n/* app */\n.top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}\n.bar{max-width:1400px;margin:0 auto;padding:12px clamp(14px,2.5vw,32px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}\n.brand{font-weight:800;font-size:20px;background:linear-gradient(135deg,#6a4bc9,#3f7ee8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}\n.who{font-size:13px;color:var(--mute)}\n.tabs{max-width:1400px;margin:0 auto;padding:0 clamp(14px,2.5vw,32px) 12px;display:flex;gap:6px;flex-wrap:wrap}\n.tabs .btn[aria-selected=true]{background:var(--grad);color:#fff;border-color:transparent}\nmain{max-width:1400px;margin:0 auto;padding:6px clamp(10px,2vw,24px) 40px}\n.card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh);padding:16px 18px;margin-bottom:18px}\n.card h2{margin:0 0 10px;font-size:17px}\n.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}\n.st{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;box-shadow:var(--sh)}\n.st small{display:block;color:var(--mute);font-weight:600}\n.st b{font-size:22px;color:var(--accent);font-variant-numeric:tabular-nums}\n.st.red b{color:var(--danger)}\n.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}\n.tools input,.tools select{width:auto;min-width:140px}\n.tools input[type=search]{flex:1;min-width:200px}\n.tw{overflow-x:auto}\ntable{border-collapse:collapse;width:100%;min-width:640px}\nth,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}\nth{font-size:13px;color:var(--mute);font-weight:700;white-space:nowrap}\ntd.n,th.n{text-align:right;font-variant-numeric:tabular-nums}\ntbody tr[data-id]{cursor:pointer}\ntbody tr[data-id]:hover{background:var(--stage)}\ntr.bad{background:#fdecea}\ntr.bad:hover{background:#fbdcd8!important}\n.tag{display:inline-block;padding:1px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--stage);color:var(--mute)}\n.tag.q{background:#eef0ff;color:#4a54c9}.tag.w{background:#fff3df;color:var(--warn)}.tag.d{background:#e6f6ec;color:var(--ok)}.tag.p{background:#e0f5e9;color:#127a41}.tag.c{background:#eee;color:#888}.tag.bl{background:var(--danger);color:#fff}\n.empty{color:var(--mute);padding:18px;text-align:center}\n.mute{color:var(--mute);font-size:13px}\na{color:var(--accent)}\n.warnbox{background:#fdecea;border:1px solid #f1b9b2;color:var(--danger);border-radius:12px;padding:8px 12px;font-weight:700;margin-bottom:10px}\n.okbox{background:#e6f6ec;border:1px solid #b5e2c7;color:#127a41;border-radius:12px;padding:8px 12px;font-weight:700}\n.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}\n@media(max-width:820px){.two{grid-template-columns:1fr}}\n/* dialog */\ndialog.dlg{border:none;border-radius:20px;padding:20px 22px;width:min(560px,94vw);box-shadow:0 20px 60px rgba(40,20,100,.35);color:var(--ink)}\ndialog::backdrop{background:rgba(30,20,70,.4)}\n.fm h3{margin:0 0 12px}\n.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}\n.grid label{display:grid;gap:3px;font-size:13px;font-weight:700;color:var(--mute)}\n.grid label.wide{grid-column:1/-1}\n@media(max-width:520px){.grid{grid-template-columns:1fr}}\n.acts{display:flex;gap:8px;margin-top:14px;align-items:center}\n#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2a2350;color:#fff;padding:9px 18px;border-radius:999px;font-weight:700;z-index:50;max-width:90vw}\n#toast.bad{background:var(--danger)}\n\n.obar{max-width:1400px;margin:0 auto;padding:14px clamp(10px,2vw,24px) 6px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}.obar .tabs{padding:0;margin:0;max-width:none}\n#toast{position:fixed}";
+var CSS="\n:host{display:block;--bg:#f7f5fe;--card:#fff;--stage:#f3f0fc;--line:#e6e0f6;--ink:#2a2350;--mute:#7d77a0;--accent:#6a4bc9;--ok:#1f9d57;--warn:#b86e0a;--pink:#d6457c;--danger:#c0392b;--sh:0 6px 20px rgba(79,58,160,.10);--grad:linear-gradient(135deg,#7a5ae0,#4f35ad);color-scheme:light}\n*{box-sizing:border-box}\n.bo{background:var(--bg);color:var(--ink);font:400 15px/1.55 Nunito,\"Noto Sans Thai\",system-ui,sans-serif;border-radius:20px;padding:0 0 10px;min-height:60vh}\nbutton,input,select,textarea{font:inherit;color:inherit}\n[hidden]{display:none!important}\n.sp{flex:1}\n.btn{border:1.5px solid color-mix(in srgb,var(--accent) 35%,transparent);background:var(--card);color:var(--accent);font-weight:700;padding:8px 18px;border-radius:999px;cursor:pointer;white-space:nowrap}\n.btn:hover{background:var(--stage)}\n.btn.pri{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 6px 14px rgba(90,63,181,.3)}\n.btn.sm{padding:4px 12px;font-size:13px}\n.btn.dng{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%,transparent)}\n.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}\ninput,select,textarea{border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff;width:100%}\ntextarea{min-height:76px;resize:vertical}\n/* login */\n#login{min-height:100vh;display:grid;place-items:center;padding:20px}\n.lbox{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh);padding:28px;width:min(380px,100%);display:grid;gap:12px}\n.lbox h1{margin:0;font-size:22px;background:linear-gradient(135deg,#6a4bc9,#3f7ee8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}\n.lbox p{margin:0;color:var(--mute);font-size:13px}\n.err{color:var(--danger);font-weight:700;font-size:14px;min-height:20px}\n/* app */\n.top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}\n.bar{max-width:1400px;margin:0 auto;padding:12px clamp(14px,2.5vw,32px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}\n.brand{font-weight:800;font-size:20px;background:linear-gradient(135deg,#6a4bc9,#3f7ee8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}\n.who{font-size:13px;color:var(--mute)}\n.tabs{max-width:1400px;margin:0 auto;padding:0 clamp(14px,2.5vw,32px) 12px;display:flex;gap:6px;flex-wrap:wrap}\n.tabs .btn[aria-selected=true]{background:var(--grad);color:#fff;border-color:transparent}\nmain{max-width:1400px;margin:0 auto;padding:6px clamp(10px,2vw,24px) 40px}\n.card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh);padding:16px 18px;margin-bottom:18px}\n.card h2{margin:0 0 10px;font-size:17px}\n.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}\n.st{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;box-shadow:var(--sh)}\n.st small{display:block;color:var(--mute);font-weight:600}\n.st b{font-size:22px;color:var(--accent);font-variant-numeric:tabular-nums}\n.st.red b{color:var(--danger)}\n.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}\n.tools input,.tools select{width:auto;min-width:140px}\n.tools input[type=search]{flex:1;min-width:200px}\n.tw{overflow-x:auto}\ntable{border-collapse:collapse;width:100%;min-width:640px}\nth,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}\nth{font-size:13px;color:var(--mute);font-weight:700;white-space:nowrap}\ntd.n,th.n{text-align:right;font-variant-numeric:tabular-nums}\ntbody tr[data-id]{cursor:pointer}\ntbody tr[data-id]:hover{background:var(--stage)}\ntr.bad{background:#fdecea}\ntr.bad:hover{background:#fbdcd8!important}\n.tag{display:inline-block;padding:1px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--stage);color:var(--mute)}\n.tag.q{background:#eef0ff;color:#4a54c9}.tag.w{background:#fff3df;color:var(--warn)}.tag.d{background:#e6f6ec;color:var(--ok)}.tag.p{background:#e0f5e9;color:#127a41}.tag.c{background:#eee;color:#888}.tag.bl{background:var(--danger);color:#fff}\n.empty{color:var(--mute);padding:18px;text-align:center}\n.mute{color:var(--mute);font-size:13px}\na{color:var(--accent)}\n.warnbox{background:#fdecea;border:1px solid #f1b9b2;color:var(--danger);border-radius:12px;padding:8px 12px;font-weight:700;margin-bottom:10px}\n.okbox{background:#e6f6ec;border:1px solid #b5e2c7;color:#127a41;border-radius:12px;padding:8px 12px;font-weight:700}\n.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}\n@media(max-width:820px){.two{grid-template-columns:1fr}}\n/* dialog */\ndialog.dlg{border:none;border-radius:20px;padding:20px 22px;width:min(560px,94vw);box-shadow:0 20px 60px rgba(40,20,100,.35);color:var(--ink)}\ndialog::backdrop{background:rgba(30,20,70,.4)}\n.fm h3{margin:0 0 12px}\n.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}\n.grid label{display:grid;gap:3px;font-size:13px;font-weight:700;color:var(--mute)}\n.grid label.wide{grid-column:1/-1}\n@media(max-width:520px){.grid{grid-template-columns:1fr}}\n.acts{display:flex;gap:8px;margin-top:14px;align-items:center}\n#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2a2350;color:#fff;padding:9px 18px;border-radius:999px;font-weight:700;z-index:50;max-width:90vw}\n#toast.bad{background:var(--danger)}\n\n.obar{max-width:1400px;margin:0 auto;padding:14px clamp(10px,2vw,24px) 6px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}.obar .tabs{padding:0;margin:0;max-width:none}\n#toast{position:fixed}\n.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;vertical-align:middle;background:#b8b5c8}.dot.on{background:#1f9d57;box-shadow:0 0 0 3px rgba(31,157,87,.18)}.dot.late{background:#c0392b;box-shadow:0 0 0 3px rgba(192,57,43,.18)}\n.cd{font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:.5px}tr.exp td{background:#fdecea}tr.exp .cd,tr.exp b{color:#c0392b}.racts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}";
 function mount(){
+  setInterval(memTick,1000);
   HOST=document.createElement("div");
   var sh=HOST.attachShadow({mode:"open"});R=sh;
   sh.innerHTML='<style>'+CSS+'</style><div class="bo"><div class="obar"><div class="tabs" role="tablist" id="tabs"></div><span class="sp"></span><label style="font-size:12px;display:flex;gap:4px;align-items:center;cursor:pointer" title="เปิด: เมื่อข้อมูลเว็บเปลี่ยน (Artist / เจ้าของ / ผู้ bid) หลังบ้านอัปเดตตามเอง"><input type="checkbox" id="syncon" style="width:auto"> ซิงก์จากเว็บอัตโนมัติ</label><button class="btn sm" id="reload" type="button">↻ โหลดใหม่</button></div><div class="mute" id="syncst" style="font-size:12px;padding:4px 14px 0"></div><main id="view"><div class="empty">กำลังโหลด…</div></main><div id="toast" hidden></div></div>';
