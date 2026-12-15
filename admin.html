@@ -1263,9 +1263,9 @@ function blMatch(name,link,ix){
   return(a&&ix[a])||(c&&ix[c])||null}
 
 /* ================= money ================= */
-function toBase(j){
+function toBase(j,gross){
   var v=+j.price||0,b=S.settings.base,r=+S.settings.rate||35,c=j.cur||"THB";
-  if(S.settings.fee&&v>0){v=Math.max(0,v-(v*0.044+0.30*(c==="USD"?1:r)))}  /* หัก PayPal 4.40% + 0.30 USD */
+  if(S.settings.fee&&!gross&&v>0){v=Math.max(0,v-(v*0.044+0.30*(c==="USD"?1:r)))}  /* หัก PayPal 4.40% + 0.30 USD */
   if(c===b)return v;
   return b==="THB"?v*r:v/r}
 function money(v){
@@ -1439,8 +1439,10 @@ function bidSummary(c){
 function bidText(c){return bidSummary(c).replace(/<[^>]*>/g," ")}
 /* ---- สมาชิก Artist (นับถอยหลัง 30 วัน) ---- */
 var MEM_MS=30*24*60*60*1000;
+function joinExp(m){var d=new Date(String(m.joined||"")+"T00:00:00"),t=isNaN(d)?Date.now():d.getTime();return t+MEM_MS}
 function syncMembers(shop,patch,st){
-  var have={};Object.keys(S.members).forEach(function(id){have[norm(S.members[id].name)]=1});
+  var have={};Object.keys(S.members).forEach(function(id){var m=S.members[id];have[norm(m.name)]=1;
+    if(m.active&&!m.lastPaid&&!m.expBy){patch[id]=Object.assign({},m,{exp:joinExp(m),expBy:"joined"});st.upd++}});
   webArtists(shop).forEach(function(w){
     if(have[norm(w.name)])return;
     patch[hid("m",w.name)]={name:w.name,joined:today(),active:false,exp:0,webName:w.name};st.add++})}
@@ -1453,19 +1455,19 @@ function memForm(id){
   form(id?"แก้ไขสมาชิก Artist":"เพิ่มสมาชิก Artist",[
     {k:"name",label:"ชื่อ Artist",req:1},
     {k:"joined",label:"วันที่เข้าร่วม",type:"date"},
-    {k:"active",label:"สถานะ",type:"select",opts:[["1","Active (เริ่มนับถอยหลัง 30 วันจากตอนนี้)"],["0","Offline"]]}],shown,
+    {k:"active",label:"สถานะ",type:"select",opts:[["1","Active (นับถอยหลัง 30 วันจากวันที่เข้าร่วม)"],["0","Offline"]]}],shown,
     function(v){
       if(!v.name){toast("กรุณาใส่ชื่อ",true);return Promise.reject()}
       var on=v.active==="1",o=Object.assign({},m,{name:v.name,joined:v.joined||m.joined||today(),active:on});
-      if(on&&(!m.active||!m.exp))o.exp=Date.now()+MEM_MS;
+      if(on&&(!m.active||!m.exp||(v.joined&&v.joined!==m.joined&&!m.lastPaid))){o.exp=joinExp(o);o.expBy="joined"}
       if(!on)o.exp=0;
       return put("members",id||uid(),o)},
     id?function(){return del("members",id)}:null)}
 function memAct(id,what){
   var m=S.members[id];if(!m)return;var o=Object.assign({},m);
   if(what==="paid"){if(!confirm("ยืนยัน: "+m.name+" จ่ายแล้ว\n\nจะตั้งเป็น Offline"))return;o.active=false;o.exp=0;o.lastPaid=today()}
-  else if(what==="renew"){if(!confirm("ยืนยัน: "+m.name+" จ่ายและสมัครต่อ\n\nจะเป็น Active และเริ่มนับถอยหลัง 30 วันใหม่จากตอนนี้"))return;o.active=true;o.exp=Date.now()+MEM_MS;o.lastPaid=today()}
-  else if(what==="on"){o.active=true;o.exp=Date.now()+MEM_MS}
+  else if(what==="renew"){if(!confirm("ยืนยัน: "+m.name+" จ่ายและสมัครต่อ\n\nจะเป็น Active และเริ่มนับถอยหลัง 30 วันใหม่จากตอนนี้"))return;o.active=true;o.exp=Date.now()+MEM_MS;o.expBy="paid";o.lastPaid=today()}
+  else if(what==="on"){o.active=true;o.exp=joinExp(o);o.expBy="joined"}
   put("members",id,o)}
 function vMem(v){
   v.innerHTML='<div class="card"><div class="tools"><h2 style="margin:0">สมาชิก Artist</h2><span class="sp"></span><button class="btn" id="web" type="button" title="ซิงก์รายชื่อ Artist จากเว็บทันที (ปกติซิงก์เองอัตโนมัติ)">⇄ ซิงก์ตอนนี้</button><button class="btn pri" id="add">＋ เพิ่มสมาชิก</button></div><div class="tw"><table><thead><tr><th>ชื่อ</th><th>เข้าร่วมเมื่อ</th><th>สถานะ</th><th>เวลาที่เหลือ (วัน:ชม.:นาที:วินาที)</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div class="mute" id="sum"></div></div>';
@@ -1541,12 +1543,12 @@ function syncNow(manual){
   SYNC.busy=true;var sig=webSig(shop);
   var pp={},cp={},sp={add:0,upd:0,del:0,bl:[]},sc={add:0,upd:0,del:0,bl:[]};
   syncPeople(shop,pp,sp);syncCustomers(shop,cp,sc);
-  var sj={add:0,upd:0},smm={add:0},mp={};syncMembers(shop,mp,smm);
+  var sj={add:0,upd:0},smm={add:0,upd:0},mp={};syncMembers(shop,mp,smm);
   return Promise.all([pushPatch("people",pp),pushPatch("customers",cp)]).then(function(){
     var jp={};syncJobs(shop,jp,sj);return Promise.all([pushPatch("jobs",jp),pushPatch("members",mp)])}).then(function(){
     SYNC.sig=sig;SYNC.last=Date.now();
-    var n=sp.add+sp.upd+sp.del+sc.add+sc.upd+sc.del+sj.add+sj.upd+smm.add,parts=[];
-    if(smm.add)parts.push("สมาชิก +"+smm.add);
+    var n=sp.add+sp.upd+sp.del+sc.add+sc.upd+sc.del+sj.add+sj.upd+smm.add+smm.upd,parts=[];
+    if(smm.add||smm.upd)parts.push("สมาชิก +"+smm.add+" อัปเดต "+smm.upd);
     if(sj.add||sj.upd)parts.push("งาน +"+sj.add+" อัปเดต "+sj.upd);
     if(sp.add||sp.upd||sp.del)parts.push("คนในทีม +"+sp.add+" อัปเดต "+sp.upd);
     if(sc.add||sc.upd||sc.del)parts.push("ลูกค้า +"+sc.add+" อัปเดต "+sc.upd);
@@ -1615,7 +1617,7 @@ function vDash(v){
     return'<tr><td>'+esc(personName(k))+'</td><td class="n">'+s.n+'</td><td class="n">'+s.paid+'</td><td class="n">'+money(s.rev)+'</td><td class="n">'+sh+'%</td><td class="n"><b>'+money(earn)+'</b></td><td class="n">'+money(s.rev-earn)+'</td><td class="n">'+money(s.owed)+'</td></tr>'}).join("");
   h+='<div class="card"><h2>งานและรายได้ของแต่ละคน</h2><div class="tw"><table><thead><tr><th>คน</th><th class="n">งานทั้งหมด</th><th class="n">จ่ายแล้ว</th><th class="n">ยอดรวมงาน</th><th class="n">ส่วนแบ่ง</th><th class="n">รายได้คนนี้</th><th class="n">ส่วนที่เหลือ</th><th class="n">ค้างรับ</th></tr></thead><tbody>'+(tr||'<tr><td colspan="8" class="empty">ยังไม่มีงาน</td></tr>')+'</tbody></table></div></div>';
   // top customers
-  var cs={};live.forEach(function(j){if(!j.customer)return;var k=norm(j.customer);cs[k]=cs[k]||{name:j.customer,n:0,sum:0};cs[k].n++;if(j.status==="paid")cs[k].sum+=toBase(j)});
+  var cs={};live.forEach(function(j){if(!j.customer)return;var k=norm(j.customer);cs[k]=cs[k]||{name:j.customer,n:0,sum:0};cs[k].n++;if(j.status==="paid")cs[k].sum+=toBase(j,1)});
   var top=Object.keys(cs).map(function(k){return cs[k]}).sort(function(a,b){return b.sum-a.sum}).slice(0,8);
   h+='<div class="card"><h2>ลูกค้าอันดับต้น ๆ</h2><div class="tw"><table><thead><tr><th>ลูกค้า</th><th class="n">จำนวนงาน</th><th class="n">ยอดที่จ่ายแล้ว</th></tr></thead><tbody>'+(top.map(function(c){return'<tr><td>'+esc(c.name)+(blMatch(c.name,"",ix)?' <span class="tag bl">BLACKLIST</span>':"")+'</td><td class="n">'+c.n+'</td><td class="n">'+money(c.sum)+'</td></tr>'}).join("")||'<tr><td colspan="3" class="empty">ยังไม่มีข้อมูล</td></tr>')+'</tbody></table></div></div>';
   v.innerHTML=h;
@@ -1631,7 +1633,7 @@ function vJobs(v){
   function fill(){
     var q=UI.jq.toLowerCase(),list=arr("jobs").filter(function(j){
       return(!UI.jst||j.status===UI.jst)&&(!UI.jp||j.personId===UI.jp)&&(!UI.jm||(j.date||"").slice(0,7)===UI.jm)&&(!q||[j.title,j.customer,j.note].join(" ").toLowerCase().indexOf(q)>=0)}).sort(function(a,b){return(b.date||"").localeCompare(a.date||"")});
-    var tot=0;list.forEach(function(j){if(j.status!=="cancel")tot+=toBase(j)});
+    var tot=0;list.forEach(function(j){if(j.status!=="cancel")tot+=toBase(j,1)});
     $("#tb").innerHTML=list.map(function(j){var st=STAT[j.status]||["?",""],bad=blMatch(j.customer,"",ix);
       return'<tr data-id="'+esc(j.id)+'"'+(bad?' class="bad"':"")+'><td>'+esc(j.date)+'</td><td>'+esc(j.title)+(j.note?'<div class="mute">'+esc(j.note)+'</div>':"")+'</td><td>'+esc(personName(j.personId))+'</td><td>'+esc(j.customer)+(bad?' <span class="tag bl">BLACKLIST</span>':"")+'</td><td class="n">'+(j.cur==="USD"?"$":"฿")+(+j.price||0).toLocaleString()+'</td><td><span class="tag '+st[1]+'">'+esc(st[0])+'</span></td></tr>'}).join("")||'<tr><td colspan="6" class="empty">ไม่พบงาน</td></tr>';
     $("#sum").textContent=list.length+" รายการ · รวม (ไม่รวมยกเลิก) "+money(tot)}
@@ -1657,7 +1659,7 @@ function vCust(v){
   function fill(){
     var q=UI.cq.toLowerCase(),list=arr("customers").filter(function(c){return!q||[c.name,c.link,c.contact,c.note,bidText(c)].join(" ").toLowerCase().indexOf(q)>=0}).sort(function(a,b){return a.name.localeCompare(b.name)});
     $("#tb").innerHTML=list.map(function(c){
-      var mine=jobs.filter(function(j){return j.status!=="cancel"&&(j.customerId===c.id||norm(j.customer)===norm(c.name))}),sum=0;mine.forEach(function(j){if(j.status==="paid")sum+=toBase(j)});
+      var mine=jobs.filter(function(j){return j.status!=="cancel"&&(j.customerId===c.id||norm(j.customer)===norm(c.name))}),sum=0;mine.forEach(function(j){if(j.status==="paid")sum+=toBase(j,1)});
       var bad=blMatch(c.name,c.link,ix);
       return'<tr data-id="'+esc(c.id)+'"'+(bad?' class="bad"':"")+'><td><b>'+esc(c.name)+'</b>'+(bad?' <span class="tag bl">BLACKLIST</span>':"")+'</td><td>'+esc(c.link)+'</td><td>'+esc(c.contact)+'</td><td>'+bidSummary(c)+'</td><td class="n">'+mine.length+'</td><td class="n">'+money(sum)+'</td><td>'+esc(c.note)+'</td><td>'+(bad?"":'<button class="btn sm dng" data-bl="'+esc(c.id)+'">→ Blacklist</button>')+'</td></tr>'}).join("")||'<tr><td colspan="8" class="empty">ไม่พบลูกค้า</td></tr>';
     $("#sum").textContent=list.length+" ราย"}
