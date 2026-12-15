@@ -173,7 +173,7 @@ button[aria-pressed=true],button.primary,.primary{background:var(--grad);color:#
 .media>.stage{border-radius:18px}
 .info h2{font-weight:800}
 .sec,.rules,.cd{background:var(--stage);border-radius:18px}
-.filters,.amb{background:var(--card);border:1px solid var(--panelline);border-radius:22px;box-shadow:var(--sh)}
+.filters,.amb,.onl{background:var(--card);border:1px solid var(--panelline);border-radius:22px;box-shadow:var(--sh)}
 .filters{padding:10px 16px 16px}
 input,select,textarea{border-radius:12px;border:1.5px solid var(--line);background:var(--bg)}
 input:focus,select:focus,textarea:focus{border-color:var(--accent)}
@@ -281,6 +281,13 @@ html.is-home footer{display:block;flex:none;text-align:center;padding:18px 0 30p
 .snd .w{opacity:0;transition:opacity .2s}.snd .x{opacity:1;transition:opacity .2s}
 .snd.on{box-shadow:0 8px 20px rgba(90,63,181,.5),0 0 0 4px rgba(122,90,224,.25)}
 .snd.on .w{opacity:1}.snd.on .x{opacity:0}
+.onl{display:flex;align-items:center;gap:10px;padding:12px 16px}
+.onl .od{width:10px;height:10px;border-radius:50%;flex:none;background:var(--open);box-shadow:0 0 0 0 color-mix(in srgb,var(--open) 55%,transparent)}
+.onl .ol{flex:1;min-width:0;font-weight:700;font-size:15px;color:var(--ink)}
+.onl .on{font-weight:800;font-size:18px;color:var(--accent);font-variant-numeric:tabular-nums}
+.onl.off .od{background:var(--closed);box-shadow:none}
+@media (prefers-reduced-motion:no-preference){.onl:not(.off) .od{animation:onlp 2s ease-out infinite}}
+@keyframes onlp{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--open) 55%,transparent)}70%,100%{box-shadow:0 0 0 8px transparent}}
 </style>
 </head>
 <body>
@@ -292,7 +299,7 @@ html.is-home footer{display:block;flex:none;text-align:center;padding:18px 0 30p
 <section class="mq" id="mq" aria-label="Open adoptables" hidden></section>
 <div class="bar"><div class="tabs" id="tabs"></div><div class="right"><span class="count" id="count"></span><div class="tabs" id="view"></div></div></div>
 <div class="content"><main id="main"></main>
-<div class="rail" id="rail"><aside class="filters" id="filters" aria-label="Filters"><button type="button" class="tg" aria-expanded="false">Filters</button><div class="pbody">
+<div class="rail" id="rail"><aside class="onl" id="onl" aria-label="Visitors Online" title="Visitors online on this page right now"><span class="od" aria-hidden="true"></span><span class="ol">Visitors Online</span><b class="on" id="onn" aria-live="polite">–</b></aside><aside class="filters" id="filters" aria-label="Filters"><button type="button" class="tg" aria-expanded="false">Filters</button><div class="pbody">
 <label>Search number<input id="q" type="search" inputmode="numeric" placeholder="e.g. 018"></label>
 <label>Artist<select id="fa"></select></label>
 <div class="pr"><div class="prl">Start bid (USD)</div><div class="prv" id="pv">0 – 1000</div><div class="dual"><div class="trk"><div class="fill" id="pfill"></div></div><input id="pmin" type="range" min="0" max="1000" step="10" value="0" aria-label="Min start bid"><input id="pmax" type="range" min="0" max="1000" step="10" value="1000" aria-label="Max start bid"></div></div>
@@ -632,6 +639,32 @@ $("q").oninput=render;function syncPrice(e){var a=$("pmin"),b=$("pmax");if(+a.va
 $("reset").onclick=function(){$("q").value="";$("fa").value="";$("pmin").value=0;$("pmax").value=1000;syncPrice();render()};
 document.querySelectorAll(".tg").forEach(function(b){b.onclick=function(){var s=b.parentNode,o=s.classList.toggle("open");b.setAttribute("aria-expanded",String(o))}});
 fromHash();
+
+/* ===== online visitors (Firebase REST heartbeat) ===== */
+(function(){
+  var DB="https://vellichor-4c1d3-default-rtdb.asia-southeast1.firebasedatabase.app/presence",
+      BEAT=20000,TTL=60000,box=$("onl"),num=$("onn"),id="",timer=0;
+  try{id=localStorage.getItem("vellichor-vid")||""}catch(e){}
+  if(!id){id=Math.random().toString(36).slice(2,10)+Date.now().toString(36);try{localStorage.setItem("vellichor-vid",id)}catch(e){}}
+  function show(n){box.classList.remove("off");num.textContent=String(n)}
+  function fail(){if(num.textContent==="\u2013")box.classList.add("off")}
+  function count(){
+    return fetch(DB+".json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+      d=d||{};var now=Date.now(),n=0,old=[];
+      Object.keys(d).forEach(function(k){var t=Number(d[k]);if(now-t<TTL)n++;else if(now-t>600000)old.push(k)});
+      old.slice(0,20).forEach(function(k){fetch(DB+"/"+k+".json",{method:"DELETE"}).catch(function(){})});
+      show(Math.max(n,ADMIN?0:1));
+    })
+  }
+  function beat(){
+    if(document.hidden)return;
+    var p=ADMIN?Promise.resolve():fetch(DB+"/"+id+".json",{method:"PUT",body:String(Date.now())});
+    p.then(count).catch(fail);
+  }
+  function start(){clearInterval(timer);beat();timer=setInterval(beat,BEAT)}
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)start()});
+  start();
+})();
 
 /* ===== live update (Firebase) ===== */
 if(!ADMIN&&window.EventSource){
