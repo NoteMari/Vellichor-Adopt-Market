@@ -1331,7 +1331,7 @@ function boardList(){
     if(j.status!=="paid"||!j.customer)return;
     var k=norm(j.customer);if(!k)return;
     var c=cust[k];if(blMatch(j.customer,c&&c.link,ix))return;
-    var g=agg[k]=agg[k]||{name:String(c&&c.name||j.customer).trim(),url:/^https:\/\//.test(c&&c.link||"")?c.link.trim():"",total:0,jobs:0};
+    var g=agg[k]=agg[k]||{name:String(c&&c.name||j.customer).trim(),url:/^https:\/\//.test(c&&c.link||"")?c.link.trim():"",image:/^https:\/\//.test(c&&c.image||"")?c.image.trim():"",total:0,jobs:0};
     g.total+=toUSD(j);g.jobs++});
   return Object.keys(agg).map(function(k){var g=agg[k];g.total=Math.round(g.total*100)/100;return g})
     .filter(function(g){return g.total>0})
@@ -1339,7 +1339,7 @@ function boardList(){
 var boardSig=null;
 function boardTick(){
   if(!loaded)return;
-  var b=boardList().map(function(g){return{name:g.name,url:g.url}}),sg=JSON.stringify(b);  /* ไม่ส่งยอดเงินขึ้นเว็บ — ส่งแค่ชื่อกับลิงก์ตามลำดับอันดับ */
+  var b=boardList().map(function(g){return{name:g.name,url:g.url,image:g.image}}),sg=JSON.stringify(b);  /* ไม่ส่งยอดเงินขึ้นเว็บ — ส่งแค่ชื่อกับลิงก์ตามลำดับอันดับ */
   if(sg===boardSig)return;boardSig=sg;
   if(typeof onBoard==="function")onBoard(b)}
 
@@ -1409,6 +1409,7 @@ function custForm(id){
   form(id?"แก้ไขข้อมูลลูกค้า":"เพิ่มลูกค้า",[
     {k:"name",label:"ชื่อลูกค้า",req:1},
     {k:"link",label:"ลิงก์ DA / โซเชียล"},
+    {k:"image",label:"รูปโปรไฟล์ (ลิงก์รูป https — ใช้แสดงใน Top Customer)",wide:1},
     {k:"contact",label:"ช่องทางติดต่อ (Discord / อีเมล ฯลฯ)",wide:1},
     {k:"note",label:"หมายเหตุ",type:"textarea",wide:1}],c,
     function(v){if(!v.name){toast("กรุณาใส่ชื่อ",true);return Promise.reject()}v.created=c.created||today();if(c.webName)v.webName=c.webName;if(c.webBids)v.webBids=c.webBids;return put("customers",id||uid(),v)},
