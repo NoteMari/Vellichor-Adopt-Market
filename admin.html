@@ -500,7 +500,11 @@ function viewStats(app){ST.box=app;if(ST.data===null||Date.now()-ST.at>60000){if
 function clean(){
  var t=function(v){return typeof v==="string"?v.trim():v};
  var items=S.items.map(function(it){var o={};Object.keys(it).forEach(function(k){o[k]=t(it[k])});o.order=Number(it.order)||0;o.featured=!!it.featured;return o});
- return{title:t(S.title),tagline:t(S.tagline),terms:S.terms.map(t).filter(Boolean),rules:S.rules.map(t).filter(Boolean),artists:S.artists.filter(function(a){return String(a.name).trim()}).map(function(a){return{name:t(a.name),image:t(a.image),url:t(a.url)}}),items:items}}
+ return{title:t(S.title),tagline:t(S.tagline),terms:S.terms.map(t).filter(Boolean),rules:S.rules.map(t).filter(Boolean),artists:S.artists.filter(function(a){return String(a.name).trim()}).map(function(a){return{name:t(a.name),image:t(a.image),url:t(a.url)}}),items:items,board:curBoard()}}
+/* Top Customer: คำนวณจากงานสถานะ "จ่ายแล้ว" ในหลังบ้าน (BO) แล้วแนบไปกับข้อมูลเว็บ — ถ้ายังคำนวณไม่เสร็จ ใช้ค่าเดิมจาก data.js กันบอร์ดหาย */
+var BOARD=null,BOARDHOOK=function(){};
+function curBoard(){var b=BOARD||(window.SHOP&&window.SHOP.board);return Array.isArray(b)?b:[]}
+function boardChanged(b){var same=JSON.stringify(curBoard())===JSON.stringify(b);BOARD=b;if(!same)BOARDHOOK()}
 function outText(){var d=clean();return"window.SHOP = "+JSON.stringify(d,null,2)+";\n"}
 function checks(){
  var w=[],d=clean(),codes={};
@@ -1257,7 +1261,7 @@ function cloudPoll(){
 
 
 /* ---------- Back Office (งาน / รายได้ / ลูกค้า / Blacklist) — อยู่ใน Shadow DOM แยก CSS, ใช้ login เดียวกับ admin ---------- */
-var BO=(function(getShop){
+var BO=(function(getShop,onBoard){
 "use strict";
 var HOST=null,loaded=false,loading=false;
 
@@ -1316,6 +1320,28 @@ function money(v){
   var b=S.settings.base;
   return(b==="THB"?"฿":"$")+(+v||0).toLocaleString("en-US",{minimumFractionDigits:0,maximumFractionDigits:b==="THB"?0:2})}
 function personName(id){var p=S.people[id];return p?p.name:(id?"(ถูกลบแล้ว)":"—")}
+
+/* ================= Top Customer (leaderboard บนเว็บ) ================= */
+/* นับเฉพาะงานสถานะ "จ่ายแล้ว" · รวมเป็น USD (ยอดเต็มก่อนหัก PayPal) · ตัดลูกค้าที่ตรง Blacklist · เอา 5 อันดับแรก */
+function toUSD(j){var v=+j.price||0;if(!(v>0))return 0;if((j.cur||"THB")==="USD")return v;return v/(+S.settings.rate||35)}
+function boardList(){
+  var ix=blIndex(),cust={},agg={};
+  arr("customers").forEach(function(c){var k=norm(c.name);if(k)cust[k]=c});
+  arr("jobs").forEach(function(j){
+    if(j.status!=="paid"||!j.customer)return;
+    var k=norm(j.customer);if(!k)return;
+    var c=cust[k];if(blMatch(j.customer,c&&c.link,ix))return;
+    var g=agg[k]=agg[k]||{name:String(c&&c.name||j.customer).trim(),url:/^https:\/\//.test(c&&c.link||"")?c.link.trim():"",total:0,jobs:0};
+    g.total+=toUSD(j);g.jobs++});
+  return Object.keys(agg).map(function(k){var g=agg[k];g.total=Math.round(g.total*100)/100;return g})
+    .filter(function(g){return g.total>0})
+    .sort(function(a,b){return b.total-a.total||b.jobs-a.jobs||a.name.localeCompare(b.name)}).slice(0,5)}
+var boardSig=null;
+function boardTick(){
+  if(!loaded)return;
+  var b=boardList().map(function(g){return{name:g.name,url:g.url}}),sg=JSON.stringify(b);  /* ไม่ส่งยอดเงินขึ้นเว็บ — ส่งแค่ชื่อกับลิงก์ตามลำดับอันดับ */
+  if(sg===boardSig)return;boardSig=sg;
+  if(typeof onBoard==="function")onBoard(b)}
 
 /* ================= dialog form ================= */
 function inputHtml(f,v){
@@ -1617,7 +1643,7 @@ function paintSync(){
 function startSync(){
   if(SYNC.timer)return;
   ensureLoaded().then(function(){syncNow(false)},function(e){SYNC.msg="โหลดหลังบ้านไม่สำเร็จ: "+e.message;paintSync()});
-  SYNC.timer=setInterval(syncTick,1500)}
+  SYNC.timer=setInterval(syncTick,1500);setInterval(boardTick,2000)}
 
 /* ================= views ================= */
 var TABS=[["dash","📊 ภาพรวม"],["jobs","🧾 งาน"],["people","👥 คนในทีม"],["cust","🗂 ลูกค้า"],["mem","🎟 สมาชิก Artist"],["bl","⛔ Blacklist"],["set","⚙ ตั้งค่า / สำรองข้อมูล"]];
@@ -1774,7 +1800,7 @@ function first(){
   if(loading)return;loading=true;
   ensureLoaded().then(function(){loading=false;render();paintSync()},function(e){loading=false;$("#view").innerHTML='<div class="card"><div class="warnbox">โหลดข้อมูลหลังบ้านไม่สำเร็จ: '+esc(e.message)+'</div><button class="btn pri" id="retry" type="button">ลองใหม่</button></div>';$("#retry").onclick=function(){$("#view").innerHTML='<div class="empty">กำลังโหลด…</div>';first()}})}
 return{show:function(app){if(!HOST)mount();app.appendChild(HOST);first()},start:startSync}
-})(function(){return S});
+})(function(){return S},function(b){boardChanged(b)});
 
 /* ---------- live update (Firebase) ---------- */
 var DB="https://vellichor-4c1d3-default-rtdb.asia-southeast1.firebasedatabase.app",APIKEY="AIzaSyAQsxGwDLF1zTsh-ofzijN20uc8E4RJZV8";
@@ -1806,6 +1832,7 @@ function livePush(){
    return cloudMerge(t).then(function(){return fetch(DB+"/shop.json?auth="+t,{method:"PUT",body:JSON.stringify(JSON.stringify(clean()))})})
   }).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);stat("✓ Live updated · "+new Date().toLocaleTimeString());bfStatRender()})
   .catch(function(e){stat("Live update failed: "+e.message,true)})},700)}
+BOARDHOOK=function(){if(login)livePush()};
 var localChanged=changed;
 changed=function(){
  localChanged();livePending=true;
