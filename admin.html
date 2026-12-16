@@ -932,7 +932,12 @@ function viewDagroup(app){
  var p=el("div","pane formpane");app.appendChild(p);
  var head=el("p","hint","กำลังเชื่อมต่อ…"),list=el("div"),sel=el("select"),sum=el("p","hint"),go=el("button","btn pri","เริ่มแอด"),stop=el("button","btn","หยุด"),out=el("div"),cat=[],st={};
  go.type=stop.type="button";
- [el("h2",null,"แอดเข้ากลุ่ม"),head,el("h3",null,"1. เลือกงาน"),list,el("h3",null,"2. เลือก Macro"),sel,sum,go,stop,out].forEach(function(n){p.appendChild(n)});
+ var ext=el("button","btn sm","ตั้งค่าการเชื่อม extension");ext.type="button";
+ ext.onclick=function(){
+  function no(){head.textContent="เปิดไม่ได้: ใช้ปุ่มนี้บน Chrome ของคอมที่ลง DA Group Adder เวอร์ชัน 0.19.2 ขึ้นไป"}
+  if(!window.chrome||!chrome.runtime||!chrome.runtime.sendMessage)return no();
+  chrome.runtime.sendMessage("fdhncmjbkglnbmlodaganioclnmicboo",{type:"OPEN_BRIDGE"},function(r){if(chrome.runtime.lastError||!r||!r.ok)no()})};
+ [el("h2",null,"แอดเข้ากลุ่ม"),ext,head,el("h3",null,"1. เลือกงาน"),list,el("h3",null,"2. เลือก Macro"),sel,sum,go,stop,out].forEach(function(n){p.appendChild(n)});
  var works=S.items.filter(function(it){return/^https:\/\/(www\.)?deviantart\.com\/[^\/]+\/art\//i.test(String(it.art||"").trim())});
  if(!works.length)list.appendChild(el("p","hint","ยังไม่มีงานที่ใส่ลิงก์ DeviantArt"));
  works.forEach(function(it){var l=el("label","chk"),c=el("input");c.type="checkbox";c.checked=!!DGSEL[it.key];c.onchange=function(){DGSEL[it.key]=c.checked;count()};l.appendChild(c);l.appendChild(el("span",null,(it.code||"")+" "+(it.name||"")));list.appendChild(l)});
