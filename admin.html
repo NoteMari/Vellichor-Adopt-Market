@@ -158,7 +158,7 @@ body.locked #gate{display:grid}
 "use strict";
 var KEY="vellichor-editor-draft";
 var STATUS=[["open","Open"],["auction","On auction"],["closed","Closed"],["sold","Sold"]];
-var TABS=[["designs","ชุด adopt"],["rules","กติกา / เงื่อนไข"],["artists","Artist Member"],["site","ตั้งค่าเว็บ"],["stats","สถิติผู้เข้าชม"],["export","ตรวจ & Publish"],["office","หลังบ้าน (งาน/รายได้)"]];
+var TABS=[["designs","ชุด adopt"],["rules","กติกา / เงื่อนไข"],["artists","Artist Member"],["site","ตั้งค่าเว็บ"],["stats","สถิติผู้เข้าชม"],["export","ตรวจ & Publish"],["dagroup","แอดเข้ากลุ่ม"],["office","หลังบ้าน (งาน/รายได้)"]];
 var OBJ={},$=function(s){return document.querySelector(s)};
 var S=null,tab="designs",selKey=null,q="",fstat="",dirty=false,refreshList=null,fromDraft=false;
 
@@ -925,13 +925,52 @@ function bfDaAutoRun(pend){
   if(okN||failN)bfMsg("ส่ง bid จาก DA ไป Discord แล้ว "+okN+" รายการ"+(failN?" · ไม่สำเร็จ "+failN+": "+lastErr:""),failN>0)}
  chain.then(end,end)}
 
+/* ---------- แอดเข้ากลุ่ม (DA Group Adder) ---------- */
+var DGSEL={},dgTimer=null;
+function dgApi(path,method,body){return signIn().then(function(t){return fetch(DB+"/dagroup/"+path+".json?auth="+t,{method:method||"GET",body:body===undefined?undefined:JSON.stringify(body)})}).then(function(r){if(!r.ok)throw new Error(r.status===401||r.status===403?"ไม่มีสิทธิ์ /dagroup (ตรวจ Firebase rules)":"HTTP "+r.status);return r.json()})}
+function viewDagroup(app){
+ var p=el("div","pane formpane");app.appendChild(p);
+ var head=el("p","hint","กำลังเชื่อมต่อ…"),list=el("div"),sel=el("select"),sum=el("p","hint"),go=el("button","btn pri","เริ่มแอด"),stop=el("button","btn","หยุด"),out=el("div"),cat=[],st={};
+ go.type=stop.type="button";
+ [el("h2",null,"แอดเข้ากลุ่ม"),head,el("h3",null,"1. เลือกงาน"),list,el("h3",null,"2. เลือก Macro"),sel,sum,go,stop,out].forEach(function(n){p.appendChild(n)});
+ var works=S.items.filter(function(it){return/^https:\/\/(www\.)?deviantart\.com\/[^\/]+\/art\//i.test(String(it.art||"").trim())});
+ if(!works.length)list.appendChild(el("p","hint","ยังไม่มีงานที่ใส่ลิงก์ DeviantArt"));
+ works.forEach(function(it){var l=el("label","chk"),c=el("input");c.type="checkbox";c.checked=!!DGSEL[it.key];c.onchange=function(){DGSEL[it.key]=c.checked;count()};l.appendChild(c);l.appendChild(el("span",null,(it.code||"")+" "+(it.name||"")));list.appendChild(l)});
+ function picked(){return works.filter(function(it){return DGSEL[it.key]})}
+ function macro(){return cat.filter(function(m){return m.id===sel.value})[0]}
+ function count(){var m=macro(),g=m&&m.groupIds?m.groupIds.length:0;sum.textContent=picked().length+" งาน × "+g+" กลุ่ม = "+picked().length*g+" รายการ"}
+ sel.onchange=count;
+ var NAMES={completed:"สำเร็จ",already_in_group:"อยู่ในกลุ่มแล้ว",pending:"รอ",blocked:"ถูกบล็อก",failed:"ไม่สำเร็จ",needs_review:"ต้องตรวจเอง",rejected:"ถูกปฏิเสธ"};
+ function paint(){
+  var on=st.seen&&Date.now()-st.seen<150000;
+  head.textContent=on?"คอมที่บ้านออนไลน์":"คอมที่บ้านออฟไลน์ (คำสั่งจะรอไว้ไม่เกิน 12 ชั่วโมง)";
+  out.textContent="";if(!st.jobId)return;
+  var c=st.counts||{},tot=st.total||0,left=(c.pending||0)+(c.ready||0)+(c.awaiting||0);
+  out.appendChild(el("h3",null,({running:"กำลังรัน",paused:"พักอยู่",done:"จบแล้ว",stopped:"หยุดแล้ว"}[st.state]||st.state)+" "+(tot-left)+" / "+tot));
+  out.appendChild(el("p",null,Object.keys(c).map(function(k){return(NAMES[k]||k)+" "+c[k]}).join(" · ")+(st.skipped?" · ข้ามเพราะเคยอยู่ในคิว "+st.skipped:"")));
+  (st.problems||[]).forEach(function(x){out.appendChild(el("p","hint",x))})}
+ function poll(){
+  clearTimeout(dgTimer);if(!p.isConnected)return;
+  Promise.all([dgApi("catalog"),dgApi("status")]).then(function(r){
+   var keep=sel.value;cat=r[0]||[];st=r[1]||{};sel.textContent="";
+   cat.forEach(function(m){var o=el("option",null,m.name+" ("+(m.groupIds||[]).length+" กลุ่ม)");o.value=m.id;sel.appendChild(o)});
+   if(keep)sel.value=keep;count();paint()},function(e){head.textContent="เชื่อมต่อไม่ได้: "+e.message}).then(function(){dgTimer=setTimeout(poll,15000)})}
+ go.onclick=function(){
+  var w=picked(),m=macro();if(!w.length||!m){sum.textContent="เลือกงานและ Macro ก่อน";return}
+  if(st.state==="running"||st.state==="paused"){sum.textContent="มีคิวที่ยังไม่จบ กดหยุดก่อน";return}
+  if(!confirm("ส่งจริงเข้ากลุ่ม: "+sum.textContent+" ใช่ไหม"))return;
+  go.disabled=true;
+  dgApi("job","PUT",{id:Date.now().toString(36),at:Date.now(),macroId:m.id,works:w.map(function(it){return{url:String(it.art).trim(),name:(it.code||"")+" "+(it.name||"")}})}).then(function(){sum.textContent="ส่งคำสั่งแล้ว จะเริ่มภายในประมาณ 1 นาที"},function(e){sum.textContent="ส่งไม่สำเร็จ: "+e.message}).then(function(){go.disabled=false})};
+ stop.onclick=function(){dgApi("job").then(function(j){return j&&dgApi("stop","PUT",j.id)}).then(function(){sum.textContent="สั่งหยุดแล้ว"},function(e){sum.textContent="หยุดไม่สำเร็จ: "+e.message})};
+ setTimeout(poll,0)}
+
 /* ---------- shell ---------- */
 function render(){
  var tb=$("#tabs");tb.textContent="";
  TABS.forEach(function(t){var b=el("button","btn",t[1]);b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",String(tab===t[0]));b.onclick=function(){tab=t[0];refreshList=null;render()};tb.appendChild(b)});
  var dl=$("#artistsDL");dl.textContent="";S.artists.forEach(function(a){var o=document.createElement("option");o.value=a.name;dl.appendChild(o)});
  var app=$("#app");app.textContent="";
- ({designs:viewDesigns,rules:viewRules,artists:viewArtists,site:viewSite,stats:viewStats,"export":viewExport,office:function(a){BO.show(a)}})[tab](app);refreshExp()}
+ ({designs:viewDesigns,rules:viewRules,artists:viewArtists,site:viewSite,stats:viewStats,"export":viewExport,dagroup:viewDagroup,office:function(a){BO.show(a)}})[tab](app);refreshExp()}
 
 /* ---------- import ---------- */
 function parseData(t){var m=String(t).replace(/^﻿/,"").trim().replace(/^(?:window\.SHOP|var\s+SHOP|let\s+SHOP|const\s+SHOP)\s*=\s*/,"").replace(/;\s*$/,"");return JSON.parse(m)}
