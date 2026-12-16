@@ -344,7 +344,9 @@ window.SHOP = {
       "featured": false,
       "card": "images/ad-022-card.webp",
       "mini": "images/ad-022-mini.webp",
-      "cutout": "images/ad-022-cut.webp"
+      "cutout": "images/ad-022-cut.webp",
+      "bidderImg": "",
+      "bidTop": ""
     }
   ]
 };
