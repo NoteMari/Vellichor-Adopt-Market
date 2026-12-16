@@ -1324,14 +1324,22 @@ function personName(id){var p=S.people[id];return p?p.name:(id?"(ถูกลบ
 /* ================= Top Customer (leaderboard บนเว็บ) ================= */
 /* นับเฉพาะงานสถานะ "จ่ายแล้ว" · รวมเป็น USD (ยอดเต็มก่อนหัก PayPal) · ตัดลูกค้าที่ตรง Blacklist · เอา 5 อันดับแรก */
 function toUSD(j){var v=+j.price||0;if(!(v>0))return 0;if((j.cur||"THB")==="USD")return v;return v/(+S.settings.rate||35)}
+/* รูปลูกค้าจากผลประมูลบนเว็บ (รูปผู้ bid) — ใช้เมื่อไม่ได้กรอกรูปในข้อมูลลูกค้า */
+function bidAvatars(){
+  var m={};
+  function add(n,a){var k=norm(n);if(k&&!m[k]&&/^https:\/\//.test(a||""))m[k]=String(a).trim()}
+  ((getShop()||{}).items||[]).slice().reverse().forEach(function(it){
+    add(it.bidder,it.bidderImg);
+    try{JSON.parse(it.bidTop||"[]").forEach(function(x){add(x.user,x.avatar)})}catch(e){}});
+  return m}
 function boardList(){
-  var ix=blIndex(),cust={},agg={};
+  var ix=blIndex(),cust={},agg={},avs=bidAvatars();
   arr("customers").forEach(function(c){var k=norm(c.name);if(k)cust[k]=c});
   arr("jobs").forEach(function(j){
     if(j.status!=="paid"||!j.customer)return;
     var k=norm(j.customer);if(!k)return;
     var c=cust[k];if(blMatch(j.customer,c&&c.link,ix))return;
-    var g=agg[k]=agg[k]||{name:String(c&&c.name||j.customer).trim(),url:/^https:\/\//.test(c&&c.link||"")?c.link.trim():"",image:/^https:\/\//.test(c&&c.image||"")?c.image.trim():"",total:0,jobs:0};
+    var g=agg[k]=agg[k]||{name:String(c&&c.name||j.customer).trim(),url:/^https:\/\//.test(c&&c.link||"")?c.link.trim():"",image:/^https:\/\//.test(c&&c.image||"")?c.image.trim():(avs[k]||avs[norm(c&&c.webName)]||""),total:0,jobs:0};
     g.total+=toUSD(j);g.jobs++});
   return Object.keys(agg).map(function(k){var g=agg[k];g.total=Math.round(g.total*100)/100;return g})
     .filter(function(g){return g.total>0})
