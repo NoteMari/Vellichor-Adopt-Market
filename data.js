@@ -14,7 +14,7 @@ window.SHOP = {
     "If the winner does not pay in time, they will be blacklisted and the adopt will go to the next highest bidder.",
     "If there are no other bidders, the adopt will be re-auctioned.",
     "Please credit the artists mentioned above for the design.",
-    "You are free to regift, retrade, or resell the character.",
+    "You are free to regift, retrade, or resell the character (reselling for a higher price than purchased is only allowed when Commercial Use is unlocked).",
     "The artist reserves the right to post and use the artwork in their portfolio.",
     "No refunds. All sales are final once payment is made"
   ],
@@ -321,6 +321,30 @@ window.SHOP = {
       "cutout": "images/ad-021-cut.webp",
       "bidderImg": "",
       "bidTop": ""
+    },
+    {
+      "status": "open",
+      "artist": "Doyle",
+      "owner": "",
+      "bid": "",
+      "bidder": "",
+      "sb": "40 USD",
+      "ab": "300 USD",
+      "mi": "5 USD",
+      "rewards": "Included with every bid (SB+)\n\n• JPG / PNG\n\nBid $200+\n\n• PSD files \n\n• Can change skin color, costume, or parts of the design\n\nBid $300\n\n• Commercial use allowed",
+      "image": "images/ad-022.webp",
+      "thumb": "images/ad-022-thumb.webp",
+      "gallery": "https://x.com/Doyle_2305",
+      "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-Auction-No.22-[OPEN]-1422208593",
+      "end": "",
+      "key": "imxpybddj",
+      "code": "AD-022",
+      "name": "Adoptable 022",
+      "order": 10,
+      "featured": false,
+      "card": "images/ad-022-card.webp",
+      "mini": "images/ad-022-mini.webp",
+      "cutout": "images/ad-022-cut.webp"
     }
   ]
 };
