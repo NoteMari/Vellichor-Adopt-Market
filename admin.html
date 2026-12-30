@@ -174,7 +174,7 @@ function normalise(d){
  d=d||{};var s={title:d.title||"Vellichor Adopt Market",tagline:d.tagline||"",terms:Array.isArray(d.terms)?d.terms.slice():[],rules:Array.isArray(d.rules)?d.rules.slice():[],items:Array.isArray(d.items)?d.items:[],artists:null};
  var seen={};
  s.items.forEach(function(it,i){
-  ["code","name","artist","owner","bid","bidder","bidderImg","bidTop","sb","ab","mi","rewards","image","thumb","card","mini","cutout","gallery","art","end"].forEach(function(k){if(it[k]==null)it[k]=""});
+  ["code","name","artist","owner","bid","bidder","bidderImg","bidTop","sb","ab","mi","rewards","image","thumb","card","mini","cutout","gallery","art","end","views"].forEach(function(k){if(it[k]==null)it[k]=""});
   if(!it.status||!STATUS.some(function(x){return x[0]===it.status}))it.status="open";
   it.order=Number(it.order)||0;it.featured=!!it.featured;
   if(!it.key||seen[it.key])it.key="i"+Date.now().toString(36)+i;
@@ -339,7 +339,8 @@ function viewDesigns(app){
   fl.appendChild(cb);fl.appendChild(document.createTextNode("เป็นชุดเด่น (Featured) — มีได้ชุดเดียว"));c1.appendChild(fl);fp.appendChild(c1);
 
   var c2=card("การประมูล"),g2=el("div","g2");
-  g2.appendChild(mk("Starting bid (SB)",txt(it,"sb",{ph:"100 USD"}),"ใช้กรอง slider ราคา ควรขึ้นต้นด้วยตัวเลข"));
+  g2.appendChild(mk("ยอดวิว DeviantArt",txt(it,"views",{ph:"2.2K"}),"ดูจากหน้างานใน DA · เว้นว่าง = ไม่แสดง"));
+   g2.appendChild(mk("Starting bid (SB)",txt(it,"sb",{ph:"100 USD"}),"ใช้กรอง slider ราคา ควรขึ้นต้นด้วยตัวเลข"));
   g2.appendChild(mk("Auto buy (AB)",txt(it,"ab",{ph:"500 USD"}),"เว้นว่างถ้าไม่มี Auto buy"));
   g2.appendChild(mk("Minimum increase (MI)",txt(it,"mi",{ph:"5 USD"})));
   g2.appendChild(mk("ยอด bid ปัจจุบัน / ยอดสุดท้าย",txt(it,"bid",{ph:"$120.00 USD",on:function(){if(!String(it.bid||"").trim()&&it.bidTop){it.bidTop="";changed()}}})));
@@ -1200,6 +1201,7 @@ function bfFinish(){
 function bfFinish2(){
  bfRun.done=true;var pend=[],pendDa=[];
  var owners=String(BF.owners||"").split(/[,\s]+/).filter(Boolean),changes=[],fail=0,skipped=0,review=0;
+ bfRun.list.forEach(function(x){var it=bfItem(x.key),g=bfRun.got[x.key];if(!it||!g||g.views==null||g.views===""||String(g.views)===String(it.views||""))return;changes.push({key:it.key,code:it.code,prev:{views:it.views||""}});it.views=String(g.views)});
  bfRun.list.forEach(function(x){
   var it=bfItem(x.key),g=bfRun.got[x.key];if(!it)return;
   if(!g||!g.ok||!g.comments.length){fail++;bfRowSet(x.key,"อ่านคอมเมนต์ไม่สำเร็จ"+(g&&g.error?": "+g.error:"")+" — ไม่แตะข้อมูลเดิม");return}
@@ -1245,11 +1247,12 @@ function botSync(){
 function wkRender(){var w=$("#wk");if(!w)return;w.textContent=cloudAlive?"☁ Worker: ออนไลน์":"☁ Worker: ออฟไลน์ — ระบบสำรองฝั่งนี้ทำงานแทน";w.className="badge "+(cloudAlive?"ok":"warn")}
 function cloudMerge(t){
  function g(p){return fetch(DB+p+".json?auth="+t).then(function(r){return r.ok?r.json():null})}
- return Promise.all([g("/bot/fields"),g("/bot/status")]).then(function(x){
+ return Promise.all([g("/bot/fields"),g("/bot/status"),g("/bot/views")]).then(function(x){
   var f=x[0]||{},st=x[1]||{},n=0;
   cloudAlive=!!(st.ts&&Date.now()-st.ts<10*60*1000);wkRender();
   Object.keys(f).forEach(function(k){var c=f[k],it=bfItem(k);if(!it||!c||!(c.at>(CSEEN[k]||0)))return;
    Object.keys(c).forEach(function(fl){if(fl!=="at")it[fl]=c[fl]});CSEEN[k]=c.at;n++});
+   var vw=x[2]||{};Object.keys(vw).forEach(function(k){var it=bfItem(k),v=String(vw[k]);if(it&&String(it.views||"")!==v){it.views=v;n++}});
   if(n){try{localStorage.setItem("vellichor-cloudseen",JSON.stringify(CSEEN))}catch(e){}dirty=true;persist()}
   return n}).catch(function(){return 0})}
 function cloudPoll(){

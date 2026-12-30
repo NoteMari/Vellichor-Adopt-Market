@@ -354,6 +354,7 @@ html.is-home footer{display:block;flex:none;text-align:center;padding:18px 0 30p
 <footer><div class="copy">Copyright &copy; 2026 Vellichor-Adopt. All Rights Reserved</div></footer>
 </div>
 <dialog id="dlg"></dialog>
+<style>.gallery .item .hd .stl{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;align-self:stretch}.vw{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--mute);white-space:nowrap}</style>
 <script src="data.js"></script>
 <script>
 var ADMIN=new URLSearchParams(location.search).has("admin"),KEY="vellichor-draft";
@@ -377,6 +378,8 @@ function openLightbox(it,src){var d=$("lb");if(!d){d=document.createElement("dia
  if(src&&i.animate&&!matchMedia("(prefers-reduced-motion:reduce)").matches){var go=function(){var f=i.getBoundingClientRect(),r=src.getBoundingClientRect();if(!f.width||!r.width)return;
   i.animate([{transform:"translate("+(r.left+r.width/2-f.left-f.width/2)+"px,"+(r.top+r.height/2-f.top-f.height/2)+"px) scale("+(r.width/f.width)+")",opacity:.4},{transform:"none",opacity:1}],{duration:340,easing:"cubic-bezier(.2,.8,.2,1)"})};
   if(i.complete)go();else i.onload=go}}
+function viewText(v){v=String(v==null?"":v).trim();if(!/^\d[\d,]*$/.test(v))return v;var n=+v.replace(/,/g,"");return n<1000?String(n):(Math.floor(n/100)/10)+"K"}
+function viewChip(it){var t=viewText(it.views);if(!t)return null;var s=el("span","vw");s.title="DeviantArt views";s.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';s.appendChild(document.createTextNode(t+" Views"));return s}
 function pill(it){return el("span","pill s-"+it.status,LABEL[it.status]||it.status)}
 var DISCORD_URL="https://discord.gg/Z64P9C2Dd";
 function ext(box,cls,text,u){if(https(u)){var a=el("a","btn "+cls,text);a.href=u;a.target="_blank";a.rel="noopener";box.appendChild(a)}else box.appendChild(el("span","btn off",text+" (coming soon)"))}
@@ -385,7 +388,7 @@ function detail(it){
  var d=el("section","detail");d.id="detail";var md=el("div","media"),st=stage(it,{eager:true,hi:true});if(it.image){st.classList.add("zoomable");st.tabIndex=0;st.setAttribute("role","button");st.title="Click to enlarge";st.onclick=function(){openLightbox(it,st)};st.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openLightbox(it,st)}}}md.appendChild(st);var tr=trio(it);if(tr)md.appendChild(tr);d.appendChild(md);var i=el("div","info"),t=el("div","top");
  t.appendChild(pill(it));t.appendChild(el("span",null,it.code));i.appendChild(t);i.appendChild(el("h2",null,it.name));
  var m=el("dl","meta");function add(k,v){if(!v)return;m.appendChild(el("dt",null,k));m.appendChild(el("dd",null,v))}
- add("Artist",it.artist);if(https(it.gallery)){m.appendChild(el("dt",null,"Artist Gallery"));var gd=el("dd"),ga=el("a",null,it.gallery.replace(/^https:\/\/(www\.)?/,"").replace(/\/$/,""));ga.href=it.gallery;ga.target="_blank";ga.rel="noopener";gd.appendChild(ga);m.appendChild(gd)}if(it.status==="sold")add("Owner",it.owner);
+ add("Artist",it.artist);add("Views",viewText(it.views));if(https(it.gallery)){m.appendChild(el("dt",null,"Artist Gallery"));var gd=el("dd"),ga=el("a",null,it.gallery.replace(/^https:\/\/(www\.)?/,"").replace(/\/$/,""));ga.href=it.gallery;ga.target="_blank";ga.rel="noopener";gd.appendChild(ga);m.appendChild(gd)}if(it.status==="sold")add("Owner",it.owner);
  add(it.status==="closed"||it.status==="sold"?"Final bid":"Current bid",it.bid);i.appendChild(m);
  if(it.status==="auction"&&it.end)i.appendChild(countdown(it));
  var lk=el("div","links"),live=it.status==="open"||it.status==="auction";ext(lk,"da",live?"Bid in Deviantart":"View on DeviantArt",it.art);if(live)ext(lk,"dc","Bid on Discord",DISCORD_URL);i.appendChild(lk);
@@ -570,7 +573,7 @@ function render(){fillArtists();clearInterval(tick);
   if(!cur){var st0=stage({image:it.card||it.thumb||it.image,name:it.name,fit:"contain",pos:"50% 50%"},{eager:ix<6,hi:ix<4});st0.classList.add("port");
    c.appendChild(st0);
    if(it.cutout){st0.classList.add("pop");c.onpointerenter=function(e){if(e.pointerType!=="touch")popUp(c,st0,it.cutout)};c.onpointerleave=popOff}
-   var hd=el("div","hd");hd.appendChild(el("h3",null,it.name));hd.appendChild(pill(it));tx.appendChild(hd);var done=it.status==="closed"||it.status==="sold",pr=done&&it.bid?it.bid:it.sb,rw=el("div","row");rw.appendChild(el("span",null,it.artist||""));if(pr)rw.appendChild(el("b",null,(done&&it.bid?"Final ":"")+pr));tx.appendChild(rw)}
+   var hd=el("div","hd");hd.appendChild(el("h3",null,it.name));var sl=el("div","stl");sl.appendChild(pill(it));var vc=viewChip(it);if(vc)sl.appendChild(vc);hd.appendChild(sl);tx.appendChild(hd);var done=it.status==="closed"||it.status==="sold",pr=done&&it.bid?it.bid:it.sb,rw=el("div","row");rw.appendChild(el("span",null,it.artist||""));if(pr)rw.appendChild(el("b",null,(done&&it.bid?"Final ":"")+pr));tx.appendChild(rw)}
   else{c.appendChild(stage({image:it.mini||it.image,name:it.name,fit:it.fit,pos:it.pos}));tx.appendChild(el("h3",null,it.name));if(it.artist)tx.appendChild(el("div","row","Artist : "+it.artist));if(it.sb)tx.appendChild(el("div","row","Start bid: "+it.sb));tx.appendChild(pill(it))}
   if(ADMIN)tx.appendChild(editBtn(it,true));c.appendChild(tx);
   var pick=function(){var after=function(){var dt=$("detail");if(dt&&innerWidth<=860)dt.scrollIntoView({behavior:"smooth",block:"start"})};if(cur){go(it.key);after()}else morph(it.key,function(){go(it.key)},function(){fadeGo(it.key,after)})};
@@ -647,7 +650,7 @@ function openForm(it){
  if(!isNew){var dl=el("button","danger","ลบ");dl.onclick=function(){if(!dl.dataset.s){dl.dataset.s=1;dl.textContent="กดอีกครั้งเพื่อยืนยัน";return}items=items.filter(function(x){return x.key!==it.key});sel=null;d.close();save()};fr.appendChild(dl)}
  var cn=el("button",null,"ยกเลิก");cn.onclick=function(){d.close()};
  var sv=el("button","primary","บันทึก");sv.onclick=function(){var v=function(i){return $("f_"+i).value.trim()};
-  var o={key:it.key,code:v("code"),name:v("name")||"Untitled",artist:v("artist"),owner:v("owner"),status:v("status"),bid:v("bid"),bidder:v("bidder"),sb:v("sb"),ab:v("ab"),mi:v("mi"),rewards:v("rewards"),image:v("image"),image2:v("image2"),image3:v("image3"),title2:v("title2"),title3:v("title3"),fit:v("fit"),pos:v("pos"),thumb:v("thumb"),cutout:v("cutout"),gallery:v("gallery"),art:v("art"),end:v("end")?new Date(v("end")).toISOString():"",order:Number(v("order"))||0,featured:$("f_featured").checked};
+  var o={key:it.key,views:it.views||"",code:v("code"),name:v("name")||"Untitled",artist:v("artist"),owner:v("owner"),status:v("status"),bid:v("bid"),bidder:v("bidder"),sb:v("sb"),ab:v("ab"),mi:v("mi"),rewards:v("rewards"),image:v("image"),image2:v("image2"),image3:v("image3"),title2:v("title2"),title3:v("title3"),fit:v("fit"),pos:v("pos"),thumb:v("thumb"),cutout:v("cutout"),gallery:v("gallery"),art:v("art"),end:v("end")?new Date(v("end")).toISOString():"",order:Number(v("order"))||0,featured:$("f_featured").checked};
   if(o.gallery&&!https(o.gallery)){alert("Artist Gallery link must start with https://");return}
   if(o.art&&!https(o.art)){alert("ลิงก์ต้องขึ้นต้นด้วย https://");return}
   if(o.featured)items.forEach(function(x){x.featured=false});
