@@ -1,5 +1,5 @@
 window.SHOP = {
-  "title": "Vellichor Adopt Market",
+  "title": "Vellichor Adopt Gallery",
   "tagline": "Original adoptable characters by independent artists.",
   "terms": [
     "Auction ends: 48 hours after the first bid",
@@ -298,32 +298,6 @@ window.SHOP = {
     },
     {
       "status": "open",
-      "artist": "MaRi & BlackGeneride",
-      "owner": "",
-      "bid": "",
-      "bidder": "",
-      "sb": "250 USD",
-      "ab": "",
-      "mi": "5 USD",
-      "rewards": "Included with every bid (SB+)\n\n• PNG / PSD / CLIP files\n\n• Uncensored and normal versions\n\nBid $500+\n\n• Commercial use allowed\n\n• Full render: Idle pose (Nude, Underwear & Clothed)\n\n• Can change skin color, costume color, or parts of the design color\n\n• Chibi Avatar\n\nBid $1500+\n\n• Everything above\n\n• Full character sheet: Front & Back view (Full render, A-pose — Nude & Clothed)\n\n• Request 1 additional outfit design (drawn on the SB pose)\n\n• Request 4 Facial expression",
-      "image": "images/ad-021.webp",
-      "thumb": "images/ad-021-thumb.webp",
-      "gallery": "https://x.com/Maridix3, https://www.deviantart.com/blackgeneride",
-      "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-No.21---MECHA-CATGIRLS-[OPEN]-1421544181",
-      "end": "",
-      "key": "imxnjukcn",
-      "code": "AD-021",
-      "name": "Adoptable 021",
-      "order": 9,
-      "featured": false,
-      "card": "images/ad-021-card.webp",
-      "mini": "images/ad-021-mini.webp",
-      "cutout": "images/ad-021-cut.webp",
-      "bidderImg": "",
-      "bidTop": ""
-    },
-    {
-      "status": "open",
       "artist": "Doyle",
       "owner": "",
       "bid": "",
@@ -347,6 +321,37 @@ window.SHOP = {
       "cutout": "images/ad-022-cut.webp",
       "bidderImg": "",
       "bidTop": ""
+    },
+    {
+      "status": "open",
+      "artist": "MaRi & BlackGeneride",
+      "owner": "",
+      "bid": "",
+      "bidder": "",
+      "sb": "150 USD",
+      "ab": "250 USD",
+      "mi": "",
+      "rewards": "• PNG / PSD / CLIP files\n\n• Sketch 2nd pose\n\n• Uncensored and normal versions\n\n• Time-Lapse of colouring",
+      "image": "images/ad-021.webp",
+      "thumb": "images/ad-021-thumb.webp",
+      "gallery": "",
+      "art": "",
+      "end": "",
+      "key": "imya06ntj",
+      "code": "AD-021",
+      "name": "Adoptable 021",
+      "order": 9,
+      "featured": false,
+      "card": "images/ad-021-card.webp",
+      "mini": "images/ad-021-mini.webp",
+      "cutout": "images/ad-021-cut.webp"
+    }
+  ],
+  "board": [
+    {
+      "name": "TheLovingHand",
+      "url": "",
+      "image": "https://a.deviantart.net/avatars-big/t/h/thelovinghand.jpg?2"
     }
   ]
 };
