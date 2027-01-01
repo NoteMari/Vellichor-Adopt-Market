@@ -82,7 +82,7 @@ window.SHOP = {
       "bidTop": "",
       "card": "images/ad-017-card.webp",
       "mini": "images/ad-017-mini.webp",
-      "views": "7198"
+      "views": "7228"
     },
     {
       "key": "ad-006",
@@ -111,11 +111,11 @@ window.SHOP = {
       "gallery": "https://www.pixiv.net/en/users/51603931",
       "ab": "300 USD",
       "cutout": "images/ad-018-cut.webp",
-      "bidderImg": "https://a.deviantart.net/avatars-big/c/h/chumthewater.jpg?2",
-      "bidTop": "",
+      "bidderImg": "https://a.deviantart.net/avatars/c/h/chumthewater.jpg?2",
+      "bidTop": "[{\"user\":\"ChumTheWater\",\"avatar\":\"https://a.deviantart.net/avatars/c/h/chumthewater.jpg?2\",\"bid\":\"$150.00 USD\"}]",
       "card": "images/ad-018-card.webp",
       "mini": "images/ad-018-mini.webp",
-      "views": "9781"
+      "views": "9817"
     },
     {
       "key": "ad-004",
@@ -148,7 +148,7 @@ window.SHOP = {
       "bidTop": "",
       "card": "images/ad-016-card.webp",
       "mini": "images/ad-016-mini.webp",
-      "views": "6810"
+      "views": "6837"
     },
     {
       "key": "ad-003",
@@ -181,7 +181,7 @@ window.SHOP = {
       "bidTop": "",
       "card": "images/ad-015-card.webp",
       "mini": "images/ad-015-mini.webp",
-      "views": "9545"
+      "views": "9580"
     },
     {
       "key": "ad-002",
@@ -214,7 +214,7 @@ window.SHOP = {
       "bidTop": "",
       "card": "images/ad-014-card.webp",
       "mini": "images/ad-014-mini.webp",
-      "views": "5001"
+      "views": "5028"
     },
     {
       "key": "ad-001",
@@ -275,7 +275,7 @@ window.SHOP = {
       "bidTop": "",
       "card": "images/ad-019-card.webp",
       "mini": "images/ad-019-mini.webp",
-      "views": "6307"
+      "views": "6340"
     },
     {
       "status": "open",
@@ -302,7 +302,7 @@ window.SHOP = {
       "cutout": "images/ad-020-cut.webp",
       "bidderImg": "",
       "bidTop": "",
-      "views": "5272"
+      "views": "5308"
     },
     {
       "status": "open",
@@ -329,7 +329,7 @@ window.SHOP = {
       "cutout": "images/ad-022-cut.webp",
       "bidderImg": "",
       "bidTop": "",
-      "views": "4496"
+      "views": "4537"
     },
     {
       "status": "open",
@@ -356,7 +356,7 @@ window.SHOP = {
       "cutout": "images/ad-021-cut.webp",
       "bidderImg": "",
       "bidTop": "",
-      "views": "2430"
+      "views": "2478"
     },
     {
       "status": "open",
@@ -371,7 +371,7 @@ window.SHOP = {
       "image": "images/ad-023.webp",
       "thumb": "images/ad-023-thumb.webp",
       "gallery": "https://www.pixiv.net/en/users/51603931",
-      "art": "https://www.deviantart.com/vellichor-adopt/art/1428792070?action=published",
+      "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-Auction-No.23-[OPEN]-1428792070",
       "end": "",
       "key": "imyd6b8kq",
       "code": "AD-023",
@@ -380,7 +380,10 @@ window.SHOP = {
       "featured": false,
       "card": "images/ad-023-card.webp",
       "mini": "images/ad-023-mini.webp",
-      "cutout": "images/ad-023-cut.webp"
+      "cutout": "images/ad-023-cut.webp",
+      "bidderImg": "",
+      "bidTop": "",
+      "views": "400"
     }
   ],
   "board": [
