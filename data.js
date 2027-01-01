@@ -81,7 +81,8 @@ window.SHOP = {
       "bidderImg": "",
       "bidTop": "",
       "card": "images/ad-017-card.webp",
-      "mini": "images/ad-017-mini.webp"
+      "mini": "images/ad-017-mini.webp",
+      "views": "7198"
     },
     {
       "key": "ad-006",
@@ -89,9 +90,9 @@ window.SHOP = {
       "name": "Adoptable 018",
       "artist": "Elina",
       "owner": "",
-      "status": "open",
-      "bid": "",
-      "bidder": "",
+      "status": "auction",
+      "bid": "$150.00 USD",
+      "bidder": "ChumTheWater",
       "sb": "150 USD",
       "mi": "5 USD",
       "rewards": "Included with every bid (SB+)\n\n• JPG / PNG\n\n• Uncensored and normal versions\n\nBid $200+\n\n• PSD files\n\nBid $300\n\n• Commercial use allowed\n\n• Can change skin color, costume color, or parts of the design color",
@@ -102,18 +103,19 @@ window.SHOP = {
       "title3": "",
       "fit": "contain",
       "pos": "50% 50%",
-      "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-No.17-[OPEN]-1418822803",
-      "end": "",
+      "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-Auction-No.18-[OPEN]-1420015844",
+      "end": "2027-01-02T02:03:00.000Z",
       "order": 6,
       "featured": false,
       "thumb": "images/ad-018-thumb.webp",
       "gallery": "https://www.pixiv.net/en/users/51603931",
       "ab": "300 USD",
       "cutout": "images/ad-018-cut.webp",
-      "bidderImg": "",
+      "bidderImg": "https://a.deviantart.net/avatars-big/c/h/chumthewater.jpg?2",
       "bidTop": "",
       "card": "images/ad-018-card.webp",
-      "mini": "images/ad-018-mini.webp"
+      "mini": "images/ad-018-mini.webp",
+      "views": "9781"
     },
     {
       "key": "ad-004",
@@ -145,7 +147,8 @@ window.SHOP = {
       "bidderImg": "",
       "bidTop": "",
       "card": "images/ad-016-card.webp",
-      "mini": "images/ad-016-mini.webp"
+      "mini": "images/ad-016-mini.webp",
+      "views": "6810"
     },
     {
       "key": "ad-003",
@@ -177,7 +180,8 @@ window.SHOP = {
       "bidderImg": "",
       "bidTop": "",
       "card": "images/ad-015-card.webp",
-      "mini": "images/ad-015-mini.webp"
+      "mini": "images/ad-015-mini.webp",
+      "views": "9545"
     },
     {
       "key": "ad-002",
@@ -209,7 +213,8 @@ window.SHOP = {
       "bidderImg": "",
       "bidTop": "",
       "card": "images/ad-014-card.webp",
-      "mini": "images/ad-014-mini.webp"
+      "mini": "images/ad-014-mini.webp",
+      "views": "5001"
     },
     {
       "key": "ad-001",
@@ -241,7 +246,8 @@ window.SHOP = {
       "bidderImg": "https://a.deviantart.net/avatars-big/t/h/thelovinghand.jpg?2",
       "bidTop": "",
       "card": "images/ad-013-card.webp",
-      "mini": "images/ad-013-mini.webp"
+      "mini": "images/ad-013-mini.webp",
+      "views": ""
     },
     {
       "status": "open",
@@ -268,7 +274,8 @@ window.SHOP = {
       "bidderImg": "",
       "bidTop": "",
       "card": "images/ad-019-card.webp",
-      "mini": "images/ad-019-mini.webp"
+      "mini": "images/ad-019-mini.webp",
+      "views": "6307"
     },
     {
       "status": "open",
@@ -294,7 +301,8 @@ window.SHOP = {
       "mini": "images/ad-020-mini.webp",
       "cutout": "images/ad-020-cut.webp",
       "bidderImg": "",
-      "bidTop": ""
+      "bidTop": "",
+      "views": "5272"
     },
     {
       "status": "open",
@@ -320,7 +328,8 @@ window.SHOP = {
       "mini": "images/ad-022-mini.webp",
       "cutout": "images/ad-022-cut.webp",
       "bidderImg": "",
-      "bidTop": ""
+      "bidTop": "",
+      "views": "4496"
     },
     {
       "status": "open",
@@ -334,8 +343,8 @@ window.SHOP = {
       "rewards": "• PNG / PSD / CLIP files\n\n• Sketch 2nd pose\n\n• Uncensored and normal versions\n\n• Time-Lapse of colouring",
       "image": "images/ad-021.webp",
       "thumb": "images/ad-021-thumb.webp",
-      "gallery": "",
-      "art": "",
+      "gallery": "https://www.deviantart.com/blackgeneride, https://x.com/Maridix3",
+      "art": "https://www.deviantart.com/vellichor-adopt/art/Adoptable-No.21---SET-PRICE-[OPEN]-1425074376",
       "end": "",
       "key": "imya06ntj",
       "code": "AD-021",
@@ -344,7 +353,34 @@ window.SHOP = {
       "featured": false,
       "card": "images/ad-021-card.webp",
       "mini": "images/ad-021-mini.webp",
-      "cutout": "images/ad-021-cut.webp"
+      "cutout": "images/ad-021-cut.webp",
+      "bidderImg": "",
+      "bidTop": "",
+      "views": "2430"
+    },
+    {
+      "status": "open",
+      "artist": "Elina",
+      "owner": "",
+      "bid": "",
+      "bidder": "",
+      "sb": "150 USD",
+      "ab": "300 USD",
+      "mi": "5 USD",
+      "rewards": "Included with every bid (SB+)\n\n• JPG / PNG\n\n• Uncensored and normal versions\n\nBid $180+\n\n• PSD files\n\nBid $300\n\n• Commercial use allowed\n\n• Can change skin color, costume color, or parts of the design color",
+      "image": "images/ad-023.webp",
+      "thumb": "images/ad-023-thumb.webp",
+      "gallery": "https://www.pixiv.net/en/users/51603931",
+      "art": "https://www.deviantart.com/vellichor-adopt/art/1428792070?action=published",
+      "end": "",
+      "key": "imyd6b8kq",
+      "code": "AD-023",
+      "name": "Adoptable 023",
+      "order": 11,
+      "featured": false,
+      "card": "images/ad-023-card.webp",
+      "mini": "images/ad-023-mini.webp",
+      "cutout": "images/ad-023-cut.webp"
     }
   ],
   "board": [
