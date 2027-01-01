@@ -798,7 +798,7 @@ function dcMerge(cm,dm,owners){
   if(i>base&&ow.indexOf(dlc(c.user))>=0){
    var r=relayParse(c.text);
    if(r){var v=BidLogic.num(r.amt),u=r.user.replace(/[\s\-\u2013\u2014:,]+$/,"").replace(/^@/,"").trim();if(!u||isNaN(v))return out.push(c);
-    if(dk[key(u,v)]){dk[key(u,v)].relayed=true;return}
+    var hit=dk[key(u,v)]||dk[key(u,null)];if(hit){hit.relayed=true;return}
     out.push(Object.assign({},c,{user:u,text:String(v),avatar:"",src:"relay"}));return}}
   out.push(c)});
  var ind=typeof bi==="number"?bi+1:null;
@@ -1007,6 +1007,7 @@ var BidLogic=(function(){
  function num(s){var m=String(s==null?"":s).replace(/,/g,"").match(/\d+(?:\.\d+)?/);return m?parseFloat(m[0]):NaN}
  function classify(text){
   var t=String(text||"").replace(/[\u2018\u2019]/g,"'").replace(/https?:\/\/\S+/g," ").replace(/@[\w-]+/g," ").replace(/\s+/g," ").trim();
+  if(/^sb(?![\p{L}\p{N}])[^\p{L}\p{N}]*$/iu.test(t))return{kind:"bid",v:null,sb:true};
   var m=t.match(BID);
   if(m)return{kind:"bid",v:num(m[1])};
   return /\d/.test(t)?{kind:"maybe"}:{kind:"chat"}}
@@ -1044,7 +1045,8 @@ var BidLogic=(function(){
     return}
    var kd=classify(txt);
    if(kd.kind==="bid"){
-    var v=kd.v,min=best?best.v+(isNaN(mi)?0.01:mi):(isNaN(sb)?0:sb);
+    if(kd.sb&&isNaN(sb)){maybe.push("“sb” โดย "+c.user+" (ชุดนี้ยังไม่ได้ใส่ Starting bid)");return}
+    var v=kd.sb?sb:kd.v,min=best?best.v+(isNaN(mi)?0.01:mi):(isNaN(sb)?0:sb);
     if(v+1e-9<min){rej.push(v+" โดย "+c.user+" ต่ำกว่าขั้นต่ำ "+min);return}
     if(endExact&&endMs!=null&&!isNaN(t)&&t>endMs+60000){rej.push(v+" โดย "+c.user+" โพสต์หลังเวลาปิด");return}
     best={v:v,user:c.user,t:t,avatar:c.avatar||"",src:c.src||"",mid:c.mid||"",relayed:!!c.relayed};bids.push(best);
